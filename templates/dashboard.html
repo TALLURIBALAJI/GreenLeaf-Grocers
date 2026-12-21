@@ -1,0 +1,705 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_title %}Store Dashboard{% endblock %}
+
+{% block content %}
+<!-- Organic Template Hero Banner (with 100% Live Data & CTAs) -->
+<section class="gl-hero">
+  <div>
+    <h2 class="gl-hero-title">
+      Fresh Food.<br />
+      Healthy Life.<br />
+      <span class="accent">Smart Store.</span>
+    </h2>
+    <p class="gl-hero-copy">
+      Live operations dashboard for <strong>GreenLeaf Grocers</strong> — tracking
+      <strong id="heroRevenueCopy">{{ data.kpis.total_revenue|currency }}</strong> across
+      <strong id="heroSalesCopy">{{ data.kpis.total_sales }}</strong> bills and
+      <strong>{{ data.kpis.total_products }}</strong> products from <span id="dateRangeCaption"><strong>{{ data.start_date|fmt_date }}</strong> to <strong>{{ data.end_date|fmt_date }}</strong></span>.
+    </p>
+    <div class="d-flex gap-2 flex-wrap">
+      <a href="{{ url_for('billing.pos_view') }}" class="btn btn-lime px-4">
+        Open POS Billing <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+      <a href="{{ url_for('reports.reports_view') }}" class="btn btn-outline-dark-gl px-3">
+        <i class="bi bi-bar-chart-line me-1"></i> Analytics Reports
+      </a>
+    </div>
+
+    <div class="gl-trust-row">
+      <div class="gl-trust-item">
+        <span class="gl-trust-icon"><i class="bi bi-patch-check"></i></span>
+        <div>
+          <div class="fw-bold small text-white">100% Live Data</div>
+          <div style="font-size: 0.7rem; color: var(--gl-text-muted-dark);">Real SQLite metrics</div>
+        </div>
+      </div>
+      <div class="gl-trust-item">
+        <span class="gl-trust-icon"><i class="bi bi-lightning-charge"></i></span>
+        <div>
+          <div class="fw-bold small text-white">Atomic POS</div>
+          <div style="font-size: 0.7rem; color: var(--gl-text-muted-dark);">Instant stock sync</div>
+        </div>
+      </div>
+      <div class="gl-trust-item">
+        <span class="gl-trust-icon"><i class="bi bi-shield-check"></i></span>
+        <div>
+          <div class="fw-bold small text-white">Expiry Guard</div>
+          <div style="font-size: 0.7rem; color: var(--gl-text-muted-dark);">Blocks expired sales</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="gl-hero-img-wrap">
+    <img
+      src="{{ url_for('static', filename='images/hero_basket.jpg') }}"
+      alt="Heart-shaped wicker basket of fresh organic vegetables"
+      class="gl-hero-basket"
+    />
+    <div class="gl-hero-stamp">
+      <span>Eat Fresh</span>
+      <span style="color: #ffffff; font-size: 0.58rem;">Stay</span>
+      <span>Healthy</span>
+    </div>
+  </div>
+</section>
+
+<!-- Date Range Filter Toolbar -->
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+  <div class="gl-segmented" id="dashboardPeriodTabs">
+    <button type="button" data-period="today" class="{% if data.period == 'today' %}active{% endif %}">Today</button>
+    <button type="button" data-period="7d" class="{% if data.period == '7d' %}active{% endif %}">Last 7 Days</button>
+    <button type="button" data-period="30d" class="{% if data.period == '30d' %}active{% endif %}">Last 30 Days</button>
+    <button type="button" data-period="this_month" class="{% if data.period == 'this_month' %}active{% endif %}">This Month</button>
+  </div>
+
+  <form class="d-flex align-items-center gap-2 flex-wrap" id="customRangeForm">
+    <input type="date" class="form-control form-control-sm" id="dashStartDate" value="{{ data.start_date }}" style="width: 142px;" aria-label="Start date" />
+    <span style="color: var(--gl-text-muted-dark);" class="small">to</span>
+    <input type="date" class="form-control form-control-sm" id="dashEndDate" value="{{ data.end_date }}" style="width: 142px;" aria-label="End date" />
+    <button type="submit" class="btn btn-outline-dark-gl btn-sm px-3">Apply Range</button>
+  </form>
+</div>
+
+<!-- 6 Live KPI Cards (Crisp White Cards Over Deep Forest) -->
+<div class="row g-3 mb-4" id="kpiGrid">
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Total Revenue</span>
+        <span class="gl-kpi-icon green" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-currency-rupee"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" id="kpiRevenue">{{ data.kpis.total_revenue|currency }}</div>
+      <div class="mt-2" id="kpiRevenueDelta">
+        {% set rc = data.kpis.revenue_change %}
+        {% if rc is not none %}
+          <span class="gl-delta {% if rc >= 0 %}up{% else %}down{% endif %}">
+            <i class="bi bi-arrow-{{ 'up' if rc >= 0 else 'down' }}-short"></i>{{ rc|abs }}% vs prev
+          </span>
+        {% else %}
+          <span class="gl-delta neutral">No prior data</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card accent-emerald">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Total Sales</span>
+        <span class="gl-kpi-icon emerald" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-receipt"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" id="kpiSales">{{ data.kpis.total_sales }}</div>
+      <div class="mt-2" id="kpiSalesDelta">
+        {% set sc = data.kpis.sales_change %}
+        {% if sc is not none %}
+          <span class="gl-delta {% if sc >= 0 %}up{% else %}down{% endif %}">
+            <i class="bi bi-arrow-{{ 'up' if sc >= 0 else 'down' }}-short"></i>{{ sc|abs }}% vs prev
+          </span>
+        {% else %}
+          <span class="gl-delta neutral">No prior data</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card accent-blue">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Total Products</span>
+        <span class="gl-kpi-icon blue" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-box-seam"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" id="kpiProducts">{{ data.kpis.total_products }}</div>
+      <div class="mt-2">
+        <a href="{{ url_for('products.list_products') }}" class="small fw-semibold">Manage catalog <i class="bi bi-chevron-right"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card accent-slate">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Avg Bill Value</span>
+        <span class="gl-kpi-icon slate" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-bag-check"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" id="kpiAvgBill">{{ data.kpis.avg_bill_value|currency }}</div>
+      <div class="mt-2" id="kpiAvgBillDelta">
+        {% set ac = data.kpis.avg_bill_change %}
+        {% if ac is not none %}
+          <span class="gl-delta {% if ac >= 0 %}up{% else %}down{% endif %}">
+            <i class="bi bi-arrow-{{ 'up' if ac >= 0 else 'down' }}-short"></i>{{ ac|abs }}% vs prev
+          </span>
+        {% else %}
+          <span class="gl-delta neutral">No prior data</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card accent-amber">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Low Stock</span>
+        <span class="gl-kpi-icon amber" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-exclamation-triangle"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" style="color: var(--gl-warning);" id="kpiLowStock">{{ data.kpis.low_stock_count }}</div>
+      <div class="mt-2">
+        <span class="gl-delta neutral" id="kpiOutStockNote">{{ data.kpis.out_of_stock_count }} out of stock</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-2 col-md-4 col-sm-6">
+    <div class="gl-kpi-card accent-red">
+      <div class="d-flex justify-content-between align-items-start mb-2">
+        <span class="gl-kpi-label">Near Expiry</span>
+        <span class="gl-kpi-icon red" style="width: 34px; height: 34px; font-size: 1rem;">
+          <i class="bi bi-calendar-x"></i>
+        </span>
+      </div>
+      <div class="gl-kpi-value" style="color: var(--gl-danger);" id="kpiNearExpiry">{{ data.kpis.near_expiry_count }}</div>
+      <div class="mt-2">
+        <span class="gl-delta down" id="kpiExpiredNote">{{ data.kpis.expired_count }} expired</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Farm-to-Table Store Summary Panel (Template Farmer Card) -->
+<section class="gl-farm-panel">
+  <img
+    src="{{ url_for('static', filename='images/farmer_banner.jpg') }}"
+    alt="Friendly local produce supplier holding fresh vegetable crate"
+    class="gl-farm-photo"
+  />
+  <div class="p-4 d-flex flex-column justify-content-center">
+    <div style="font-size: 0.7rem; font-weight: 700; color: var(--gl-lime-bright); text-transform: uppercase; letter-spacing: 0.1em;">
+      Welcome to GreenLeaf Grocers
+    </div>
+    <h3 class="h3 fw-bold text-white mt-1 mb-2" style="letter-spacing: -0.025em;">
+      From Our Suppliers<br />To <span style="color: var(--gl-lime-bright);">Your Shelves</span>
+    </h3>
+    <p style="color: var(--gl-text-muted-dark); font-size: 0.87rem; max-width: 440px;" class="mb-3">
+      Track trusted local farms, monitor every perishable batch in real time, and restock fast before high-demand aisles run dry.
+    </p>
+    <div>
+      <a href="{{ url_for('suppliers.list_suppliers') }}" class="btn btn-lime btn-sm px-4">
+        Manage Suppliers <i class="bi bi-arrow-right ms-1"></i>
+      </a>
+    </div>
+  </div>
+  <div class="gl-farm-stats">
+    <div class="gl-farm-stat-item">
+      <span class="gl-farm-stat-icon"><i class="bi bi-box-seam"></i></span>
+      <div>
+        <div class="fw-bold fs-5 text-white tabular-nums">{{ data.kpis.total_products }}</div>
+        <div style="font-size: 0.73rem; color: var(--gl-text-muted-dark);">Active Catalog SKUs</div>
+      </div>
+    </div>
+    <div class="gl-farm-stat-item">
+      <span class="gl-farm-stat-icon"><i class="bi bi-receipt-cutoff"></i></span>
+      <div>
+        <div class="fw-bold fs-5 text-white tabular-nums">{{ data.kpis.total_sales }}</div>
+        <div style="font-size: 0.73rem; color: var(--gl-text-muted-dark);">Period Invoices</div>
+      </div>
+    </div>
+    <div class="gl-farm-stat-item">
+      <span class="gl-farm-stat-icon"><i class="bi bi-shield-exclamation"></i></span>
+      <div>
+        <div class="fw-bold fs-5 text-white tabular-nums">{{ data.kpis.low_stock_count + data.kpis.near_expiry_count }}</div>
+        <div style="font-size: 0.73rem; color: var(--gl-text-muted-dark);">Actionable Alerts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Browse by Category (All 8 Real Categories — Template White Card Strip) -->
+<div class="gl-section-heading">
+  <h3 class="gl-section-title"><i class="bi bi-grid-fill"></i> Shop &amp; Browse by Category</h3>
+  <a href="{{ url_for('products.list_products') }}" class="gl-section-link">View all products <i class="bi bi-arrow-right"></i></a>
+</div>
+
+<div class="gl-cat-grid mb-4">
+  {% set cat_items = [
+    ('Fruits', 'cat_fruits.jpg', 'Fresh orchard picks'),
+    ('Vegetables', 'cat_vegetables.jpg', 'Daily farm harvest'),
+    ('Dairy', 'cat_dairy.jpg', 'Milk, cheese & curd'),
+    ('Beverages', 'cat_beverages.jpg', 'Juices, tea & coffee'),
+    ('Snacks', 'cat_snacks.jpg', 'Nuts, chips & cocoa'),
+    ('Bakery', 'cat_bakery.jpg', 'Breads & croissants'),
+    ('Grains', 'cat_grains.jpg', 'Rice, dal & oats'),
+    ('Household', 'cat_household.jpg', 'Eco home essentials')
+  ] %}
+  {% for cat_name, img_file, subtitle in cat_items %}
+    <a href="{{ url_for('products.list_products', category=cat_name) }}" class="gl-cat-card text-decoration-none">
+      <div class="gl-cat-img-box">
+        <img src="{{ url_for('static', filename='images/' + img_file) }}" alt="{{ cat_name }}" loading="lazy" />
+      </div>
+      <div class="gl-cat-name">{{ cat_name }}</div>
+      <div class="gl-cat-meta">{{ subtitle }}</div>
+    </a>
+  {% endfor %}
+</div>
+
+<!-- Wide Organic Stock Alerts Promo Banner -->
+<section class="gl-promo-banner">
+  <div class="p-4 p-md-5">
+    <span class="badge rounded-pill mb-2 px-3 py-1" style="background: rgba(163,230,53,0.18); border: 1px solid rgba(163,230,53,0.4); color: #ecfccb; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.08em;">
+      LIVE INVENTORY HEALTH
+    </span>
+    <h3 class="h2 fw-bold text-white mb-2" style="letter-spacing: -0.025em;">
+      {{ data.kpis.low_stock_count }} Low Stock · <span style="color: var(--gl-lime-bright);">{{ data.kpis.near_expiry_count }} Near Expiry</span>
+    </h3>
+    <p style="color: rgba(236,252,203,0.82); font-size: 0.9rem;" class="mb-3">
+      Review expiring batches and restock depleted shelves before peak store hours. Expired items ({{ data.kpis.expired_count }}) are automatically blocked at POS.
+    </p>
+    <a href="{{ url_for('inventory.inventory_view') }}" class="btn btn-lime px-4">
+      Open Alerts Center <i class="bi bi-arrow-right ms-1"></i>
+    </a>
+  </div>
+  <img
+    src="{{ url_for('static', filename='images/promo_veggies.jpg') }}"
+    alt="Fresh organic vegetable basket"
+    class="gl-promo-img"
+  />
+</section>
+
+<!-- Why Choose GreenLeaf Strip (Template Mid-Section) -->
+<div class="gl-why-strip">
+  <div class="gl-why-pill">
+    <i class="bi bi-graph-up-arrow"></i>
+    <div>
+      <div class="fw-bold small text-white">Real-Time Analytics</div>
+      <div style="font-size: 0.72rem; color: var(--gl-text-muted-dark);">Pandas + Plotly insights</div>
+    </div>
+  </div>
+  <div class="gl-why-pill">
+    <i class="bi bi-shield-check"></i>
+    <div>
+      <div class="fw-bold small text-white">Expiry Protection</div>
+      <div style="font-size: 0.72rem; color: var(--gl-text-muted-dark);">Zero expired checkout</div>
+    </div>
+  </div>
+  <div class="gl-why-pill">
+    <i class="bi bi-file-earmark-pdf"></i>
+    <div>
+      <div class="fw-bold small text-white">Instant PDF Bills</div>
+      <div style="font-size: 0.72rem; color: var(--gl-text-muted-dark);">Print &amp; download receipts</div>
+    </div>
+  </div>
+  <div class="gl-why-pill">
+    <i class="bi bi-file-earmark-spreadsheet"></i>
+    <div>
+      <div class="fw-bold small text-white">CSV Import &amp; Export</div>
+      <div style="font-size: 0.72rem; color: var(--gl-text-muted-dark);">Bulk catalog workflows</div>
+    </div>
+  </div>
+</div>
+
+<!-- Top Picks For You (Live Top-Selling Products as Template White Product Cards) -->
+<div class="gl-section-heading">
+  <h3 class="gl-section-title"><i class="bi bi-trophy-fill"></i> Top Picks For You (Best Sellers)</h3>
+  <a href="{{ url_for('billing.pos_view') }}" class="gl-section-link">Open POS Billing <i class="bi bi-arrow-right"></i></a>
+</div>
+
+<div class="gl-picks-grid mb-4" id="topPicksCards">
+  {% for p in data.top_products[:5] %}
+    {% set img_map = {
+      'Fruits': 'cat_fruits.jpg',
+      'Vegetables': 'cat_vegetables.jpg',
+      'Dairy': 'cat_dairy.jpg',
+      'Beverages': 'cat_beverages.jpg',
+      'Snacks': 'cat_snacks.jpg',
+      'Bakery': 'cat_bakery.jpg',
+      'Grains': 'cat_grains.jpg',
+      'Household': 'cat_household.jpg'
+    } %}
+    <div class="gl-pick-card">
+      <div>
+        <div class="gl-pick-img-stage mb-2">
+          <img src="{{ url_for('static', filename='images/' + img_map.get(p.category, 'cat_vegetables.jpg')) }}" alt="{{ p.name }}" loading="lazy" />
+        </div>
+        <span class="gl-badge gl-badge-success mb-1" style="font-size: 0.65rem;">{{ p.category }}</span>
+        <div class="fw-bold text-dark lh-sm mb-1" style="font-size: 0.88rem;">{{ p.name }}</div>
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="fw-bold tabular-nums" style="color: var(--gl-forest);">{{ p.revenue|currency }}</span>
+          <span class="text-muted" style="font-size: 0.72rem;">{{ p.units_sold }} sold</span>
+        </div>
+      </div>
+      <a href="{{ url_for('billing.pos_view') }}" class="btn btn-lime btn-sm w-100 py-1">
+        <i class="bi bi-cart-plus me-1"></i> Sell in POS
+      </a>
+    </div>
+  {% else %}
+    <div class="gl-card p-4 text-center text-muted" style="grid-column: 1 / -1;">No sales in this date range yet.</div>
+  {% endfor %}
+</div>
+
+<!-- Interactive Plotly Analytics Charts -->
+<div class="gl-section-heading">
+  <h3 class="gl-section-title"><i class="bi bi-bar-chart-fill"></i> Live Revenue &amp; Inventory Charts</h3>
+  <a href="{{ url_for('reports.reports_view') }}" class="gl-section-link">Full 10-report suite <i class="bi bi-arrow-right"></i></a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-8">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-graph-up text-success"></i> Daily Sales Revenue</h3>
+        <span class="gl-badge gl-badge-success"><span class="gl-badge-dot"></span>Live Trend</span>
+      </div>
+      <div class="gl-card-body pt-2"><div id="chartDailyRevenue" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-pie-chart text-success"></i> Category Sales Share</h3>
+      </div>
+      <div class="gl-card-body pt-2"><div id="chartCategoryShare" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-xl-6">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-bar-chart text-success"></i> Monthly Revenue</h3>
+        <span class="text-muted small">Up to 12 months</span>
+      </div>
+      <div class="gl-card-body pt-2"><div id="chartMonthlyRevenue" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-trophy text-warning"></i> Top 10 Selling Products</h3>
+        <span class="text-muted small">By revenue</span>
+      </div>
+      <div class="gl-card-body pt-2"><div id="chartTopProducts" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12">
+    <div class="gl-card gl-card-hover">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-layers text-success"></i> Inventory Stock Overview by Category</h3>
+        <a href="{{ url_for('inventory.inventory_view') }}" class="btn btn-outline-gl btn-sm">Open Alerts Center</a>
+      </div>
+      <div class="gl-card-body pt-2"><div id="chartInventoryOverview" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Data Tables: Recent Transactions, Top Products, Low Stock & Expiry -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-7">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-clock-history text-success"></i> Recent Transactions</h3>
+        <a href="{{ url_for('billing.sales_history') }}" class="small fw-semibold">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Cashier</th>
+              <th class="text-center">Items</th>
+              <th class="text-end">Total</th>
+            </tr>
+          </thead>
+          <tbody id="recentTxBody">
+            {% for sale in data.recent_transactions %}
+              <tr>
+                <td><a href="{{ url_for('billing.view_invoice', sale_id=sale.sale_id) }}" class="fw-semibold font-monospace" style="font-size: 0.81rem;">{{ sale.invoice_number }}</a></td>
+                <td class="text-muted">{{ sale.sale_date|fmt_date }}</td>
+                <td>{{ sale.cashier_name }}</td>
+                <td class="text-center"><span class="gl-badge gl-badge-neutral">{{ sale.item_count }}</span></td>
+                <td class="text-end fw-bold">{{ sale.total_amount|currency }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No transactions recorded yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-stars text-warning"></i> Top-Selling Products</h3>
+        <a href="{{ url_for('reports.reports_view') }}" class="small fw-semibold">Full report <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th class="text-center">Units</th>
+              <th class="text-end">Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="topProductsBody">
+            {% for p in data.top_products %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.name }}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ p.category }}</div>
+                </td>
+                <td class="text-center fw-medium">{{ p.units_sold }}</td>
+                <td class="text-end fw-bold">{{ p.revenue|currency }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4">No sales in this date range.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-exclamation-triangle text-warning"></i> Low Stock Alerts</h3>
+        <a href="{{ url_for('inventory.inventory_view', tab='low_stock') }}" class="small fw-semibold">Restock <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr><th>Product</th><th class="text-center">Stock</th><th class="text-center">Reorder</th><th class="text-end">Status</th></tr>
+          </thead>
+          <tbody>
+            {% for p in data.low_stock_alerts %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.name }}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ p.category }}</div>
+                </td>
+                <td class="text-center fw-bold">{{ p.stock_qty }}</td>
+                <td class="text-center text-muted">{{ p.reorder_level }}</td>
+                <td class="text-end">
+                  {% if p.stock_qty == 0 %}
+                    <span class="gl-badge gl-badge-danger"><span class="gl-badge-dot"></span>Out of Stock</span>
+                  {% else %}
+                    <span class="gl-badge gl-badge-warning"><span class="gl-badge-dot"></span>Low Stock</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">All products are well stocked!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title"><i class="bi bi-calendar-x text-danger"></i> Products Near Expiry / Expired</h3>
+        <a href="{{ url_for('inventory.inventory_view', tab='near_expiry') }}" class="small fw-semibold">View all <i class="bi bi-arrow-right"></i></a>
+      </div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr><th>Product</th><th>Expiry Date</th><th class="text-end">Status</th></tr>
+          </thead>
+          <tbody>
+            {% for p in data.near_expiry_alerts %}
+              <tr>
+                <td>
+                  <div class="fw-semibold">{{ p.name }}</div>
+                  <div class="text-muted" style="font-size: 0.74rem;">{{ p.stock_qty }} units in stock</div>
+                </td>
+                <td class="text-muted">{{ p.expiry_date|fmt_date }}</td>
+                <td class="text-end">
+                  {% if p.is_expired %}
+                    <span class="gl-badge gl-badge-danger">Expired</span>
+                  {% else %}
+                    <span class="gl-badge gl-badge-warning">{{ p.days_to_expiry }}d left</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4">No products nearing expiry in the next 15 days.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const INITIAL_DASHBOARD = {{ data|tojson }};
+
+  function renderDelta(elId, value) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    if (value === null || value === undefined) {
+      el.innerHTML = '<span class="gl-delta neutral">No prior data</span>';
+      return;
+    }
+    const isUp = value >= 0;
+    el.innerHTML = `<span class="gl-delta ${isUp ? 'up' : 'down'}"><i class="bi bi-arrow-${isUp ? 'up' : 'down'}-short"></i>${Math.abs(value)}% vs prev</span>`;
+  }
+
+  function renderDashboardCharts(charts) {
+    renderPlotlyChart("chartDailyRevenue", charts.daily_revenue);
+    renderPlotlyChart("chartMonthlyRevenue", charts.monthly_revenue);
+    renderPlotlyChart("chartCategoryShare", charts.category_share);
+    renderPlotlyChart("chartTopProducts", charts.top_products);
+    renderPlotlyChart("chartInventoryOverview", charts.inventory_overview);
+  }
+
+  function updateDashboardUI(data) {
+    document.getElementById("kpiRevenue").textContent = formatCurrency(data.kpis.total_revenue);
+    document.getElementById("kpiSales").textContent = data.kpis.total_sales;
+    document.getElementById("kpiProducts").textContent = data.kpis.total_products;
+    document.getElementById("kpiAvgBill").textContent = formatCurrency(data.kpis.avg_bill_value);
+    document.getElementById("kpiLowStock").textContent = data.kpis.low_stock_count;
+    document.getElementById("kpiOutStockNote").textContent = `${data.kpis.out_of_stock_count} out of stock`;
+    document.getElementById("kpiNearExpiry").textContent = data.kpis.near_expiry_count;
+    document.getElementById("kpiExpiredNote").textContent = `${data.kpis.expired_count} expired`;
+    document.getElementById("heroRevenueCopy").textContent = formatCurrency(data.kpis.total_revenue);
+    document.getElementById("heroSalesCopy").textContent = data.kpis.total_sales;
+    renderDelta("kpiRevenueDelta", data.kpis.revenue_change);
+    renderDelta("kpiSalesDelta", data.kpis.sales_change);
+    renderDelta("kpiAvgBillDelta", data.kpis.avg_bill_change);
+
+    document.getElementById("dashStartDate").value = data.start_date;
+    document.getElementById("dashEndDate").value = data.end_date;
+    document.getElementById("dateRangeCaption").innerHTML =
+      `<strong>${escapeHtml(data.start_date)}</strong> to <strong>${escapeHtml(data.end_date)}</strong>`;
+
+    renderDashboardCharts(data.charts);
+
+    // Update Top Picks white product cards
+    const picksEl = document.getElementById("topPicksCards");
+    if (picksEl) {
+      if (!data.top_products.length) {
+        picksEl.innerHTML = '<div class="gl-card p-4 text-center text-muted" style="grid-column: 1 / -1;">No sales in this date range yet.</div>';
+      } else {
+        picksEl.innerHTML = data.top_products.slice(0, 5).map((p) => `
+          <div class="gl-pick-card">
+            <div>
+              <div class="gl-pick-img-stage mb-2">
+                <img src="${getCategoryImage(p.category)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+              </div>
+              <span class="gl-badge gl-badge-success mb-1" style="font-size:0.65rem;">${escapeHtml(p.category)}</span>
+              <div class="fw-bold text-dark lh-sm mb-1" style="font-size:0.88rem;">${escapeHtml(p.name)}</div>
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold tabular-nums" style="color:var(--gl-forest);">${formatCurrency(p.revenue)}</span>
+                <span class="text-muted" style="font-size:0.72rem;">${p.units_sold} sold</span>
+              </div>
+            </div>
+            <a href="/billing" class="btn btn-lime btn-sm w-100 py-1"><i class="bi bi-cart-plus me-1"></i> Sell in POS</a>
+          </div>
+        `).join("");
+      }
+    }
+
+    const tpBody = document.getElementById("topProductsBody");
+    if (tpBody) {
+      if (!data.top_products.length) {
+        tpBody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">No sales in this date range.</td></tr>';
+      } else {
+        tpBody.innerHTML = data.top_products
+          .map(
+            (p) => `<tr>
+              <td><div class="fw-semibold">${escapeHtml(p.name)}</div><div class="text-muted" style="font-size:0.74rem;">${escapeHtml(p.category)}</div></td>
+              <td class="text-center fw-medium">${p.units_sold}</td>
+              <td class="text-end fw-bold">${formatCurrency(p.revenue)}</td>
+            </tr>`
+          )
+          .join("");
+      }
+    }
+  }
+
+  async function fetchDashboard(params) {
+    document.querySelectorAll(".gl-chart-box").forEach((b) => b.classList.add("gl-loading-shimmer"));
+    try {
+      const res = await fetch(`/api/dashboard?${new URLSearchParams(params).toString()}`);
+      const json = await res.json();
+      if (json.success) {
+        updateDashboardUI(json.data);
+      } else {
+        showToast(json.error || "Could not refresh dashboard.", "danger");
+      }
+    } catch (_err) {
+      showToast("Network error while refreshing dashboard.", "danger");
+    } finally {
+      document.querySelectorAll(".gl-chart-box").forEach((b) => b.classList.remove("gl-loading-shimmer"));
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderDashboardCharts(INITIAL_DASHBOARD.charts);
+
+    document.querySelectorAll("#dashboardPeriodTabs button").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#dashboardPeriodTabs button").forEach((b) => b.classList.remove("active"));
+        this.classList.add("active");
+        fetchDashboard({ period: this.dataset.period });
+      });
+    });
+
+    document.getElementById("customRangeForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      const start = document.getElementById("dashStartDate").value;
+      const end = document.getElementById("dashEndDate").value;
+      if (!start || !end) {
+        showToast("Please select both start and end dates.", "warning");
+        return;
+      }
+      document.querySelectorAll("#dashboardPeriodTabs button").forEach((b) => b.classList.remove("active"));
+      fetchDashboard({ period: "custom", start_date: start, end_date: end });
+    });
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Sales History{% endblock %}
+{% block page_title %}Sales History{% endblock %}
+
+{% block content %}
+<div class="gl-page-header">
+  <div>
+    <h2 class="gl-page-title">{% if current_user.is_admin %}All Invoices{% else %}My Transactions{% endif %}</h2>
+    <p class="gl-page-subtitle"><strong>{{ pagination.total }}</strong> matching invoice(s) · Page total: <strong>{{ total_shown_revenue|currency }}</strong></p>
+  </div>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin %}
+      <a href="{{ url_for('billing.export_sales', start_date=filters.start_date, end_date=filters.end_date) }}" class="btn btn-outline-dark-gl btn-sm">
+        <i class="bi bi-download me-1"></i> Export CSV
+      </a>
+    {% endif %}
+    <a href="{{ url_for('billing.pos_view') }}" class="btn btn-lime btn-sm">
+      <i class="bi bi-plus-lg me-1"></i> New Bill
+    </a>
+  </div>
+</div>
+
+<!-- Filters -->
+<div class="gl-card mb-3">
+  <div class="gl-card-body py-3">
+    <form method="GET" action="{{ url_for('billing.sales_history') }}" class="row g-2 align-items-center">
+      <div class="col-md-4">
+        <div class="input-group input-group-sm">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input type="text" class="form-control border-start-0" name="q" value="{{ filters.q }}" placeholder="Search by invoice number (GL-...)" />
+        </div>
+      </div>
+      <div class="col-md-3 col-6">
+        <input type="date" class="form-control form-control-sm" name="start_date" value="{{ filters.start_date }}" aria-label="Start date" />
+      </div>
+      <div class="col-md-3 col-6">
+        <input type="date" class="form-control form-control-sm" name="end_date" value="{{ filters.end_date }}" aria-label="End date" />
+      </div>
+      <div class="col-md-2 d-flex gap-2">
+        <button type="submit" class="btn btn-primary-gl btn-sm flex-grow-1">Apply</button>
+        <a href="{{ url_for('billing.sales_history') }}" class="btn btn-outline-gl btn-sm" title="Reset"><i class="bi bi-arrow-counterclockwise"></i></a>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="gl-card">
+  <div class="gl-table-wrap">
+    <table class="gl-table">
+      <thead>
+        <tr>
+          <th>Invoice #</th>
+          <th>Date &amp; Time</th>
+          <th>Cashier</th>
+          <th class="text-center">Items</th>
+          <th class="text-end">Subtotal</th>
+          <th class="text-end">Discount</th>
+          <th class="text-end">Total</th>
+          <th class="text-end">Invoice</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sales %}
+          <tr>
+            <td><a href="{{ url_for('billing.view_invoice', sale_id=s.sale_id) }}" class="fw-semibold font-monospace" style="font-size: 0.81rem;">{{ s.invoice_number }}</a></td>
+            <td class="text-muted">{{ s.sale_date|fmt_date }} · {{ s.sale_time.strftime('%I:%M %p') }}</td>
+            <td>{{ s.cashier.display_name if s.cashier else '—' }}</td>
+            <td class="text-center"><span class="gl-badge gl-badge-neutral">{{ s.item_count }}</span></td>
+            <td class="text-end text-muted">{{ s.subtotal|currency }}</td>
+            <td class="text-end text-danger">{% if s.discount > 0 %}- {{ s.discount|currency }}{% else %}—{% endif %}</td>
+            <td class="text-end fw-bold">{{ s.total_amount|currency }}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <a href="{{ url_for('billing.view_invoice', sale_id=s.sale_id) }}" class="btn btn-sm btn-outline-gl py-1 px-2" title="View / Print">
+                  <i class="bi bi-eye"></i>
+                </a>
+                <a href="{{ url_for('billing.download_invoice_pdf', sale_id=s.sale_id) }}" class="btn btn-sm btn-soft-gl py-1 px-2" title="Download PDF">
+                  <i class="bi bi-file-earmark-pdf"></i>
+                </a>
+              </div>
+            </td>
+          </tr>
+        {% else %}
+          <tr>
+            <td colspan="8">
+              <div class="gl-empty">
+                <div class="gl-empty-icon"><i class="bi bi-receipt"></i></div>
+                <div class="fw-semibold text-dark">No invoices found</div>
+                <div class="small">Complete a checkout in POS Billing to see transactions here.</div>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination.pages > 1 %}
+    <div class="d-flex justify-content-between align-items-center px-4 py-3 border-top flex-wrap gap-2">
+      <div class="text-muted small">Page <strong>{{ pagination.page }}</strong> of <strong>{{ pagination.pages }}</strong></div>
+      <nav>
+        <ul class="pagination pagination-sm mb-0">
+          <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('billing.sales_history', page=pagination.prev_num, **filters) }}">Prev</a>
+          </li>
+          {% for pnum in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+            {% if pnum %}
+              <li class="page-item {% if pnum == pagination.page %}active{% endif %}">
+                <a class="page-link" href="{{ url_for('billing.sales_history', page=pnum, **filters) }}">{{ pnum }}</a>
+              </li>
+            {% else %}
+              <li class="page-item disabled"><span class="page-link">…</span></li>
+            {% endif %}
+          {% endfor %}
+          <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
+            <a class="page-link" href="{{ url_for('billing.sales_history', page=pagination.next_num, **filters) }}">Next</a>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

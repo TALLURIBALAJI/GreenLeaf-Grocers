@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Staff Accounts{% endblock %}
+{% block page_title %}Staff &amp; Cashier Accounts{% endblock %}
+
+{% block content %}
+<div class="gl-page-header">
+  <div>
+    <h2 class="gl-page-title">User Access Management</h2>
+    <p class="gl-page-subtitle">Manage administrator and cashier accounts. Passwords are stored using secure Werkzeug hashes.</p>
+  </div>
+  <button type="button" class="btn btn-primary-gl btn-sm" data-bs-toggle="modal" data-bs-target="#addUserModal">
+    <i class="bi bi-person-plus me-1"></i> Add Account
+  </button>
+</div>
+
+<div class="gl-card">
+  <div class="gl-table-wrap">
+    <table class="gl-table">
+      <thead>
+        <tr>
+          <th>Staff Member</th>
+          <th>Username</th>
+          <th>Role</th>
+          <th class="text-center">Bills Created</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+          <tr>
+            <td>
+              <div class="d-flex align-items-center gap-2">
+                <span class="gl-avatar {% if not u.is_admin %}gl-avatar-mint{% endif %}" style="width: 36px; height: 36px; font-size: 0.74rem;">
+                  {{ (u.display_name[:2]).upper() }}
+                </span>
+                <div>
+                  <div class="fw-semibold text-dark">{{ u.display_name }}</div>
+                  {% if u.user_id == current_user.user_id %}
+                    <div class="text-success fw-medium" style="font-size: 0.7rem;">Active session (you)</div>
+                  {% endif %}
+                </div>
+              </div>
+            </td>
+            <td><span class="gl-id-chip">@{{ u.username }}</span></td>
+            <td>
+              <span class="gl-badge {% if u.is_admin %}gl-badge-success{% else %}gl-badge-info{% endif %}">
+                {{ u.role|capitalize }}
+              </span>
+            </td>
+            <td class="text-center fw-medium">{{ user_sales_counts.get(u.user_id, 0) }}</td>
+            <td>
+              {% if u.is_active_account %}
+                <span class="gl-badge gl-badge-success"><span class="gl-badge-dot"></span>Active</span>
+              {% else %}
+                <span class="gl-badge gl-badge-neutral"><span class="gl-badge-dot"></span>Inactive</span>
+              {% endif %}
+            </td>
+            <td class="text-muted">{{ u.created_at.strftime('%d %b %Y') if u.created_at else '—' }}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-gl py-1 px-2 edit-user-btn"
+                  data-bs-toggle="modal"
+                  data-bs-target="#editUserModal"
+                  data-id="{{ u.user_id }}"
+                  data-username="{{ u.username }}"
+                  data-fullname="{{ u.display_name }}"
+                  data-role="{{ u.role }}"
+                  title="Edit / Reset Password"
+                >
+                  <i class="bi bi-pencil"></i>
+                </button>
+                {% if u.user_id != current_user.user_id %}
+                  <form method="POST" action="{{ url_for('users.toggle_user', user_id=u.user_id) }}" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                    <button type="submit" class="btn btn-sm btn-outline-gl py-1 px-2" title="{{ 'Deactivate' if u.is_active_account else 'Activate' }}">
+                      <i class="bi bi-{{ 'pause-circle text-warning' if u.is_active_account else 'play-circle text-success' }}"></i>
+                    </button>
+                  </form>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-gl py-1 px-2 text-danger"
+                    title="Delete"
+                    data-delete-url="{{ url_for('users.delete_user', user_id=u.user_id) }}"
+                    data-delete-name="{{ u.username }}"
+                    data-delete-title="Delete User Account"
+                  >
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="POST" action="{{ url_for('users.add_user') }}" class="modal-content needs-validation" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold fs-6"><i class="bi bi-person-plus text-success me-2"></i>Create Staff Account</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Full Name *</label>
+          <input type="text" class="form-control" name="full_name" required maxlength="120" placeholder="e.g., Priya Nair" />
+        </div>
+        <div class="row g-3">
+          <div class="col-sm-6">
+            <label class="form-label">Username *</label>
+            <input type="text" class="form-control" name="username" required minlength="3" maxlength="40" placeholder="priya.cashier" />
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label">Role *</label>
+            <select class="form-select" name="role" required>
+              <option value="cashier">Cashier</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+        </div>
+        <div class="mt-3">
+          <label class="form-label">Password *</label>
+          <input type="password" class="form-control" name="password" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-gl btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-gl btn-sm px-4">Create Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit User Modal -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="POST" id="editUserForm" class="modal-content needs-validation" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold fs-6"><i class="bi bi-pencil-square text-success me-2"></i>Edit Account</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Username</label>
+          <input type="text" class="form-control bg-light" id="editUsername" readonly />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Full Name *</label>
+          <input type="text" class="form-control" name="full_name" id="editFullName" required maxlength="120" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Role *</label>
+          <select class="form-select" name="role" id="editRole" required>
+            <option value="cashier">Cashier</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="mb-1">
+          <label class="form-label">Reset Password (leave blank to keep current)</label>
+          <input type="password" class="form-control" name="password" minlength="6" placeholder="Optional new password" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline-gl btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-primary-gl btn-sm px-4">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.querySelectorAll(".edit-user-btn").forEach((btn) => {
+    btn.addEventListener("click", function () {
+      document.getElementById("editUserForm").action = `/users/${this.dataset.id}/edit`;
+      document.getElementById("editUsername").value = this.dataset.username;
+      document.getElementById("editFullName").value = this.dataset.fullname;
+      document.getElementById("editRole").value = this.dataset.role;
+    });
+  });
+</script>
+{% endblock %}

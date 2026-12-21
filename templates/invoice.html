@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ sale.invoice_number }}{% endblock %}
+{% block page_title %}Invoice {{ sale.invoice_number }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 no-print mx-auto" style="max-width: 840px;">
+  <a href="{{ url_for('billing.sales_history') }}" class="btn btn-outline-dark-gl btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Back to Sales
+  </a>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('billing.pos_view') }}" class="btn btn-soft-gl btn-sm">
+      <i class="bi bi-plus-circle me-1"></i> New Bill
+    </a>
+    <button type="button" class="btn btn-outline-dark-gl btn-sm" onclick="window.print()">
+      <i class="bi bi-printer me-1"></i> Print
+    </button>
+    <a href="{{ url_for('billing.download_invoice_pdf', sale_id=sale.sale_id) }}" class="btn btn-lime btn-sm">
+      <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+    </a>
+  </div>
+</div>
+
+<div class="gl-card invoice-sheet mx-auto" style="max-width: 840px; box-shadow: var(--gl-shadow);">
+  <div class="gl-card-body p-4 p-md-5">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 pb-4" style="border-bottom: 2px solid var(--gl-primary);">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <span class="gl-logo-mark gl-logo-mark-light">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8 5 15.5C4.5 18 5 19.5 5 19.5C5 19.5 6.5 20 9 19.5C16.5 18 19.5 11.5 19.5 4.5Z" fill="#DCFCE7" stroke="#FFFFFF" stroke-width="1.6"/>
+              <path d="M5 19.5C8 15 11.5 11.5 15.5 8.5" stroke="#166534" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <h2 class="h4 fw-bold mb-0" style="color: var(--gl-primary); letter-spacing: -0.02em;">GreenLeaf Grocers</h2>
+            <div class="text-muted" style="font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em;">Tax Invoice</div>
+          </div>
+        </div>
+        <div class="text-muted small lh-base mt-2">
+          {{ config.STORE_ADDRESS }}<br />
+          Phone: {{ config.STORE_PHONE }} · Email: {{ config.STORE_EMAIL }}<br />
+          <span class="fw-medium text-dark">GSTIN:</span> <span class="font-monospace">{{ config.STORE_GSTIN }}</span>
+        </div>
+      </div>
+
+      <div class="text-md-end">
+        <span class="gl-badge gl-badge-success mb-2"><span class="gl-badge-dot"></span>PAID</span>
+        <div class="fw-bold fs-5 font-monospace">{{ sale.invoice_number }}</div>
+        <div class="text-muted small mt-1">
+          Date: <strong class="text-dark">{{ sale.sale_date|fmt_date }}</strong><br />
+          Time: {{ sale.sale_time.strftime('%I:%M %p') }}<br />
+          Cashier: <strong class="text-dark">{{ sale.cashier.display_name if sale.cashier else 'Staff' }}</strong>
+        </div>
+      </div>
+    </div>
+
+    <div class="gl-table-wrap my-4 border" style="border-radius: 12px; border-color: var(--gl-border) !important;">
+      <table class="gl-table">
+        <thead>
+          <tr>
+            <th style="width: 46px;">#</th>
+            <th>Product Description</th>
+            <th>Category</th>
+            <th class="text-center">Qty</th>
+            <th class="text-end">Unit Price</th>
+            <th class="text-end">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in sale.items %}
+            <tr>
+              <td class="text-muted">{{ loop.index }}</td>
+              <td class="fw-semibold">{{ item.product.name if item.product else 'Product #' ~ item.product_id }}</td>
+              <td><span class="gl-badge gl-badge-neutral">{{ item.product.category if item.product else '—' }}</span></td>
+              <td class="text-center fw-medium">{{ item.quantity }}</td>
+              <td class="text-end">{{ item.price|currency }}</td>
+              <td class="text-end fw-bold">{{ item.item_total|currency }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="row justify-content-end">
+      <div class="col-md-5 col-sm-7">
+        <div class="p-3 rounded-3" style="background: var(--gl-surface-subtle); border: 1px solid var(--gl-border);">
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span class="text-muted">Items Count</span>
+            <span class="fw-semibold">{{ sale.item_count }} unit(s)</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 border-bottom small">
+            <span class="text-muted">Subtotal</span>
+            <span class="fw-semibold tabular-nums">{{ sale.subtotal|currency }}</span>
+          </div>
+          <div class="d-flex justify-content-between py-2 small">
+            <span class="text-muted">Discount</span>
+            <span class="text-danger fw-semibold tabular-nums">- {{ sale.discount|currency }}</span>
+          </div>
+          <div class="d-flex justify-content-between align-items-center p-3 mt-2 rounded-3" style="background: var(--gl-mint); border: 1px solid var(--gl-mint-border); color: var(--gl-primary);">
+            <span class="fw-bold small text-uppercase" style="letter-spacing: 0.04em;">Grand Total</span>
+            <span class="fw-bold fs-5 tabular-nums" style="font-family: var(--gl-font-display);">{{ sale.total_amount|currency }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-center text-muted small mt-5 pt-3 border-top">
+      Thank you for shopping fresh with <strong>GreenLeaf Grocers</strong>! Retain this receipt for returns within 24 hours on perishable items.
+    </div>
+  </div>
+</div>
+{% endblock %}

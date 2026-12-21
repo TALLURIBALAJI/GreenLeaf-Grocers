@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In · GreenLeaf Grocers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+<body>
+  <div class="login-shell">
+    <!-- Left Organic Grocery Hero (Matches Uploaded Template) -->
+    <section class="login-hero">
+      <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <span class="gl-logo-mark" style="width: 44px; height: 44px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8 5 15.5C4.5 18 5 19.5 5 19.5C5 19.5 6.5 20 9 19.5C16.5 18 19.5 11.5 19.5 4.5Z" fill="#ECFCCB" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M5 19.5C8 15 11.5 11.5 15.5 8.5" stroke="#166534" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <div class="fw-bold fs-5" style="font-family: var(--gl-font-display); letter-spacing: -0.02em;">GreenLeaf Grocers</div>
+            <div style="font-size: 0.69rem; color: #a3e635; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700;">Fresh Food · Smart Retail</div>
+          </div>
+        </div>
+        <span class="badge rounded-pill px-3 py-2" style="background: rgba(132,204,22,0.12); border: 1px solid rgba(163,230,53,0.3); color: #d9f99d; font-size: 0.72rem; font-weight: 600;">
+          <i class="bi bi-shield-lock me-1"></i> RBAC Protected
+        </span>
+      </div>
+
+      <div class="row align-items-center g-4 my-3">
+        <div class="col-xl-7">
+          <h2 class="gl-hero-title">
+            Fresh Food.<br />
+            Healthy Life.<br />
+            <span class="accent">Smart Store.</span>
+          </h2>
+          <p class="gl-hero-copy mb-3">
+            Manage organic inventory, supplier orders, expiry alerts, atomic POS billing, and live Pandas/Plotly analytics — all from one unified GreenLeaf workspace.
+          </p>
+          <div class="row g-2 mt-2">
+            <div class="col-6">
+              <div class="login-feature-tile">
+                <i class="bi bi-check-circle-fill" style="color: #a3e635;"></i>
+                <div class="fw-bold small text-white mt-1">100% Live Data</div>
+                <div style="font-size: 0.72rem; color: rgba(220,252,231,0.68);">Real SQLite analytics</div>
+              </div>
+            </div>
+            <div class="col-6">
+              <div class="login-feature-tile">
+                <i class="bi bi-lightning-charge-fill text-warning"></i>
+                <div class="fw-bold small text-white mt-1">Atomic POS Billing</div>
+                <div style="font-size: 0.72rem; color: rgba(220,252,231,0.68);">PDF tax invoices</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-5 text-center d-none d-xl-block">
+          <img
+            src="{{ url_for('static', filename='images/hero_basket.jpg') }}"
+            alt="Fresh organic vegetables in a heart-shaped woven basket"
+            class="login-hero-basket"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center small pt-3" style="border-top: 1px solid rgba(255,255,255,0.08); color: rgba(220,252,231,0.58);">
+        <span>© {{ current_year }} GreenLeaf Grocers</span>
+        <span>Eat Fresh · Manage Smarter</span>
+      </div>
+    </section>
+
+    <!-- Right White Sign-In Card -->
+    <section class="login-form-panel">
+      <div class="login-card">
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-4">
+          <span class="gl-logo-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8 5 15.5C4.5 18 5 19.5 5 19.5C5 19.5 6.5 20 9 19.5C16.5 18 19.5 11.5 19.5 4.5Z" fill="#ECFCCB" stroke="#FFFFFF" stroke-width="1.6"/>
+              <path d="M5 19.5C8 15 11.5 11.5 15.5 8.5" stroke="#166534" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fw-bold fs-5" style="color: var(--gl-forest); font-family: var(--gl-font-display);">GreenLeaf Grocers</span>
+        </div>
+
+        <div class="gl-badge gl-badge-success mb-2"><span class="gl-badge-dot"></span>Staff Portal</div>
+        <h1 class="h4 fw-bold mb-1" style="letter-spacing: -0.025em;">Welcome back</h1>
+        <p class="text-muted small mb-4">Sign in with your account to open GreenLeaf Grocers.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }} py-2 px-3 small d-flex align-items-center gap-2" style="border-radius: 10px;" role="alert">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;">
+                <i class="bi bi-person"></i>
+              </span>
+              <input
+                type="text"
+                class="form-control border-start-0"
+                id="username"
+                name="username"
+                value="{{ username or '' }}"
+                placeholder="e.g., admin"
+                required
+                autofocus
+                style="border-radius: 0 9px 9px 0;"
+              />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;">
+                <i class="bi bi-lock"></i>
+              </span>
+              <input
+                type="password"
+                class="form-control border-start-0 border-end-0"
+                id="password"
+                name="password"
+                placeholder="Enter password"
+                required
+              />
+              <button class="btn bg-white border border-start-0 text-muted" type="button" id="togglePwdBtn" style="border-color: var(--gl-card-border) !important; border-radius: 0 9px 9px 0;" aria-label="Show password">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="remember" name="remember" />
+              <label class="form-check-label small text-muted" for="remember">Keep me signed in</label>
+            </div>
+            <span class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-lock-fill me-1"></i>Hashed auth</span>
+          </div>
+
+          <button type="submit" class="btn btn-lime w-100 py-2 fw-bold">
+            Sign In <i class="bi bi-arrow-right ms-1"></i>
+          </button>
+        </form>
+
+        <div class="mt-4 pt-3 border-top">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="text-muted text-uppercase fw-bold" style="font-size: 0.66rem; letter-spacing: 0.08em;">Demo Access</span>
+            <span class="text-muted" style="font-size: 0.69rem;">Click to auto-fill</span>
+          </div>
+          <div class="row g-2">
+            <div class="col-6">
+              <button type="button" class="demo-cred-btn" data-user="admin" data-pass="Admin@123">
+                <div class="fw-bold small text-dark"><i class="bi bi-shield-check text-success me-1"></i> Admin</div>
+                <div class="text-muted font-monospace" style="font-size: 0.71rem;">admin / Admin@123</div>
+              </button>
+            </div>
+            <div class="col-6">
+              <button type="button" class="demo-cred-btn" data-user="cashier" data-pass="Cashier@123">
+                <div class="fw-bold small text-dark"><i class="bi bi-person-badge text-primary me-1"></i> Cashier</div>
+                <div class="text-muted font-monospace" style="font-size: 0.71rem;">cashier / Cashier@123</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.getElementById("togglePwdBtn").addEventListener("click", function () {
+      const input = document.getElementById("password");
+      const isPwd = input.type === "password";
+      input.type = isPwd ? "text" : "password";
+      this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+
+    document.querySelectorAll(".demo-cred-btn").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        document.getElementById("username").value = this.dataset.user;
+        document.getElementById("password").value = this.dataset.pass;
+      });
+    });
+  </script>
+</body>
+</html>

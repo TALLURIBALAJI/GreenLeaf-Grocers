@@ -1,0 +1,434 @@
+{% extends "base.html" %}
+{% block title %}POS Billing{% endblock %}
+{% block page_title %}Point of Sale (POS){% endblock %}
+
+{% block content %}
+<div class="pos-grid">
+  <!-- Left: Product Search & Fresh White Studio Cards (Template Match) -->
+  <section class="gl-card">
+    <div class="gl-card-header flex-column align-items-stretch gap-3">
+      <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
+        <div class="input-group flex-grow-1" style="max-width: 470px;">
+          <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+          <input
+            type="text"
+            class="form-control border-start-0 border-end-0"
+            id="posSearchInput"
+            placeholder="Search products by name or ID..."
+            autocomplete="off"
+          />
+          <span class="input-group-text bg-white border-start-0 d-none d-sm-inline-flex">
+            <span class="gl-kbd">/</span>
+          </span>
+        </div>
+        <span class="gl-badge gl-badge-success py-1 px-3" id="posResultCount">{{ products|length }} products</span>
+      </div>
+
+      <div class="d-flex gap-1 flex-wrap" id="posCategoryBar">
+        <button type="button" class="btn btn-sm btn-primary-gl py-1 px-3 active" data-cat="">All Aisles</button>
+        {% for cat in categories %}
+          <button type="button" class="btn btn-sm btn-outline-gl py-1 px-3" data-cat="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="gl-card-body pt-3">
+      <div class="pos-product-grid" id="posProductGrid"></div>
+    </div>
+  </section>
+
+  <!-- Right: Sticky Shopping Cart & Receipt Summary -->
+  <aside class="gl-card pos-cart-panel">
+    <div class="gl-card-header">
+      <h3 class="gl-card-title">
+        <i class="bi bi-bag-check-fill text-success"></i> Current Bill
+        <span class="gl-badge gl-badge-success ms-1" id="cartItemCountBadge">0</span>
+      </h3>
+      <button type="button" class="btn btn-sm btn-outline-gl py-1 px-2 text-danger" id="clearCartBtn" title="Clear cart">
+        <i class="bi bi-trash3 me-1"></i>Clear
+      </button>
+    </div>
+
+    <div class="gl-card-body py-2 px-3">
+      <div class="pos-cart-items" id="cartItemsContainer">
+        <div class="gl-empty py-5" id="cartEmptyState">
+          <div class="gl-empty-icon"><i class="bi bi-basket2"></i></div>
+          <div class="fw-semibold text-dark small">Your cart is empty</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Click <strong>Add to Cart</strong> on any fresh item to start billing.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-3 pos-receipt-footer">
+      <div class="row g-2 align-items-end mb-3">
+        <div class="col-5">
+          <label class="form-label mb-1" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Discount</label>
+          <select class="form-select form-select-sm" id="discountTypeSelect">
+            <option value="amount">Flat ({{ currency_symbol }})</option>
+            <option value="percent">Percent (%)</option>
+          </select>
+        </div>
+        <div class="col-7">
+          <label class="form-label mb-1" style="font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em;">Value</label>
+          <input type="number" step="0.01" min="0" value="0" class="form-control form-control-sm tabular-nums" id="discountValueInput" />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between small mb-1">
+        <span class="text-muted">Subtotal</span>
+        <span class="fw-semibold tabular-nums" id="summarySubtotal">₹0.00</span>
+      </div>
+      <div class="d-flex justify-content-between small mb-2 pb-2" style="border-bottom: 1px dashed #c8d8cb;">
+        <span class="text-muted">Discount</span>
+        <span class="text-danger fw-semibold tabular-nums" id="summaryDiscount">- ₹0.00</span>
+      </div>
+      <div class="d-flex justify-content-between align-items-center py-2 px-3 rounded-3 mb-3" style="background: #ecfccb; border: 1px solid #bef264; color: #1a2e05;">
+        <span class="fw-bold small text-uppercase" style="letter-spacing: 0.04em;">Payable Total</span>
+        <span class="fw-bold fs-5 tabular-nums" style="font-family: var(--gl-font-display);" id="summaryTotal">₹0.00</span>
+      </div>
+
+      <button type="button" class="btn btn-lime w-100 py-2 fw-bold" id="completeCheckoutBtn" disabled>
+        <i class="bi bi-check2-circle me-1"></i> Complete Checkout &amp; Generate Bill
+      </button>
+    </div>
+  </aside>
+</div>
+
+<!-- Invoice Success Modal -->
+<div class="modal fade" id="invoiceSuccessModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-body text-center p-4 p-md-5">
+        <div class="gl-empty-icon mx-auto mb-3" style="background: #ecfccb; border-color: #bef264; color: #365314; width: 66px; height: 66px; font-size: 1.95rem;">
+          <i class="bi bi-check-lg"></i>
+        </div>
+        <h4 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Bill Generated Successfully</h4>
+        <p class="text-muted small mb-4">Inventory has been updated and the sale is saved to the ledger.</p>
+        <div class="p-3 rounded-3 mb-4 text-start small" style="background: var(--gl-card-subtle); border: 1px solid var(--gl-card-border);" id="successInvoiceMeta"></div>
+        <div class="d-flex justify-content-center gap-2 flex-wrap">
+          <a href="#" id="modalViewInvoiceBtn" class="btn btn-outline-gl btn-sm px-3">
+            <i class="bi bi-printer me-1"></i> Print Invoice
+          </a>
+          <a href="#" id="modalDownloadPdfBtn" class="btn btn-emerald btn-sm px-3">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Download PDF
+          </a>
+          <button type="button" class="btn btn-lime btn-sm px-3" data-bs-dismiss="modal">
+            <i class="bi bi-plus-lg me-1"></i> New Bill
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  let allProducts = {{ products|tojson }};
+  let activeCategory = "";
+  let cart = [];
+
+  function findProduct(id) {
+    return allProducts.find((p) => p.product_id === id);
+  }
+
+  function renderProducts() {
+    const q = document.getElementById("posSearchInput").value.trim().toLowerCase();
+    const grid = document.getElementById("posProductGrid");
+
+    const filtered = allProducts.filter((p) => {
+      const catOk = !activeCategory || p.category === activeCategory;
+      if (!catOk) return false;
+      if (!q) return true;
+      return (
+        p.name.toLowerCase().includes(q) ||
+        String(p.product_id) === q ||
+        p.category.toLowerCase().includes(q)
+      );
+    });
+
+    document.getElementById("posResultCount").textContent = `${filtered.length} product${filtered.length === 1 ? "" : "s"}`;
+
+    if (!filtered.length) {
+      grid.innerHTML = `
+        <div class="gl-empty w-100" style="grid-column: 1 / -1;">
+          <div class="gl-empty-icon"><i class="bi bi-search"></i></div>
+          <div class="fw-semibold text-dark small">No matching products found</div>
+        </div>`;
+      return;
+    }
+
+    grid.innerHTML = filtered
+      .map((p) => {
+        const disabled = p.stock_qty <= 0 || p.is_expired;
+        let badgeHtml = `<span class="gl-badge gl-badge-success" style="font-size:0.65rem;">${p.stock_qty} left</span>`;
+        if (p.is_expired) {
+          badgeHtml = `<span class="gl-badge gl-badge-danger" style="font-size:0.65rem;">Expired</span>`;
+        } else if (p.stock_qty <= 0) {
+          badgeHtml = `<span class="gl-badge gl-badge-danger" style="font-size:0.65rem;">Out</span>`;
+        } else if (p.stock_status === "Low Stock") {
+          badgeHtml = `<span class="gl-badge gl-badge-warning" style="font-size:0.65rem;">${p.stock_qty} low</span>`;
+        }
+
+        const expiryTag = !p.is_expired && p.is_near_expiry
+          ? `<div class="fw-medium" style="font-size:0.68rem; color:var(--gl-warning);"><i class="bi bi-clock me-1"></i>Exp ${p.days_to_expiry}d</div>`
+          : "";
+
+        return `
+          <div class="pos-product-card ${disabled ? "disabled" : ""}" data-id="${p.product_id}" role="button" tabindex="${disabled ? "-1" : "0"}">
+            <div>
+              <div class="pos-card-img-stage mb-2">
+                <img src="${getCategoryImage(p.category)}" alt="${escapeHtml(p.name)}" loading="lazy" />
+                <span class="position-absolute top-0 start-0 m-1 gl-id-chip" style="font-size:0.62rem; padding:1px 5px;">#${p.product_id}</span>
+                <span class="position-absolute top-0 end-0 m-1">${badgeHtml}</span>
+              </div>
+              <div class="text-muted" style="font-size:0.68rem;">${escapeHtml(p.category)}</div>
+              <div class="fw-bold text-dark lh-sm mt-1" style="font-size:0.84rem; min-height:2.1rem;">${escapeHtml(p.name)}</div>
+              <div class="d-flex justify-content-between align-items-center mt-1 mb-2">
+                <span class="fw-bold tabular-nums" style="color:var(--gl-forest); font-size:0.95rem; font-family:var(--gl-font-display);">${formatCurrency(p.unit_price)}</span>
+                ${expiryTag}
+              </div>
+            </div>
+            <button type="button" class="pos-add-btn" ${disabled ? "disabled" : ""}>
+              <i class="bi ${p.is_expired ? 'bi-ban' : p.stock_qty <= 0 ? 'bi-x-circle' : 'bi-cart-plus'}"></i>
+              ${p.is_expired ? "Expired" : p.stock_qty <= 0 ? "Out of Stock" : "Add to Cart"}
+            </button>
+          </div>
+        `;
+      })
+      .join("");
+
+    grid.querySelectorAll(".pos-product-card:not(.disabled)").forEach((card) => {
+      card.addEventListener("click", () => addToCart(Number(card.dataset.id)));
+    });
+  }
+
+  function addToCart(productId) {
+    const prod = findProduct(productId);
+    if (!prod || prod.is_expired) {
+      showToast("This product cannot be sold because it is expired.", "danger");
+      return;
+    }
+    if (prod.stock_qty <= 0) {
+      showToast(`'${prod.name}' is out of stock.`, "warning");
+      return;
+    }
+
+    const existing = cart.find((item) => item.product_id === productId);
+    if (existing) {
+      if (existing.qty >= prod.stock_qty) {
+        showToast(`Only ${prod.stock_qty} unit(s) available for '${prod.name}'.`, "warning");
+        return;
+      }
+      existing.qty += 1;
+    } else {
+      cart.push({
+        product_id: prod.product_id,
+        name: prod.name,
+        category: prod.category,
+        price: Number(prod.unit_price),
+        stock_qty: prod.stock_qty,
+        qty: 1,
+      });
+    }
+    renderCart();
+  }
+
+  function updateQty(productId, delta) {
+    const item = cart.find((i) => i.product_id === productId);
+    if (!item) return;
+    const nextQty = item.qty + delta;
+    if (nextQty <= 0) {
+      cart = cart.filter((i) => i.product_id !== productId);
+    } else if (nextQty > item.stock_qty) {
+      showToast(`Cannot exceed available stock (${item.stock_qty}).`, "warning");
+      return;
+    } else {
+      item.qty = nextQty;
+    }
+    renderCart();
+  }
+
+  function computeSummary() {
+    const subtotal = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+    const dtype = document.getElementById("discountTypeSelect").value;
+    const dval = Math.max(0, Number(document.getElementById("discountValueInput").value || 0));
+
+    let discount = dtype === "percent" ? subtotal * (Math.min(dval, 100) / 100) : dval;
+    if (dtype === "amount" && discount > subtotal) discount = subtotal;
+    const invalidDiscount = (dtype === "percent" && dval > 100) || (dtype === "amount" && dval > subtotal && subtotal > 0);
+    const total = Math.max(0, subtotal - discount);
+
+    return { subtotal, discount, total, invalidDiscount };
+  }
+
+  function renderCart() {
+    const container = document.getElementById("cartItemsContainer");
+    const badge = document.getElementById("cartItemCountBadge");
+    const checkoutBtn = document.getElementById("completeCheckoutBtn");
+
+    const totalUnits = cart.reduce((acc, i) => acc + i.qty, 0);
+    badge.textContent = totalUnits;
+
+    if (!cart.length) {
+      container.innerHTML = `
+        <div class="gl-empty py-5" id="cartEmptyState">
+          <div class="gl-empty-icon"><i class="bi bi-basket2"></i></div>
+          <div class="fw-semibold text-dark small">Your cart is empty</div>
+          <div class="text-muted" style="font-size: 0.78rem;">Click <strong>Add to Cart</strong> on any fresh item to start billing.</div>
+        </div>`;
+      checkoutBtn.disabled = true;
+    } else {
+      container.innerHTML = cart
+        .map(
+          (item) => `
+          <div class="pos-cart-row d-flex gap-2 align-items-start">
+            <img src="${getCategoryImage(item.category)}" alt="" class="gl-prod-thumb mt-1" />
+            <div class="flex-grow-1 min-w-0">
+              <div class="d-flex justify-content-between align-items-start gap-1 mb-1">
+                <div class="fw-semibold small text-dark lh-sm">${escapeHtml(item.name)}</div>
+                <button type="button" class="btn btn-sm p-0 text-muted remove-cart-btn" data-id="${item.product_id}" title="Remove">
+                  <i class="bi bi-x-lg" style="font-size:0.76rem;"></i>
+                </button>
+              </div>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="d-flex align-items-center gap-2">
+                  <button type="button" class="pos-qty-btn dec-btn" data-id="${item.product_id}">−</button>
+                  <span class="fw-bold small tabular-nums" style="min-width: 22px; text-align:center;">${item.qty}</span>
+                  <button type="button" class="pos-qty-btn inc-btn" data-id="${item.product_id}">+</button>
+                  <span class="text-muted tabular-nums" style="font-size:0.72rem;">× ${formatCurrency(item.price)}</span>
+                </div>
+                <span class="fw-bold small tabular-nums">${formatCurrency(item.price * item.qty)}</span>
+              </div>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      container.querySelectorAll(".dec-btn").forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.id), -1)));
+      container.querySelectorAll(".inc-btn").forEach((b) => b.addEventListener("click", () => updateQty(Number(b.dataset.id), 1)));
+      container.querySelectorAll(".remove-cart-btn").forEach((b) =>
+        b.addEventListener("click", () => {
+          cart = cart.filter((i) => i.product_id !== Number(b.dataset.id));
+          renderCart();
+        })
+      );
+      checkoutBtn.disabled = false;
+    }
+
+    const { subtotal, discount, total } = computeSummary();
+    document.getElementById("summarySubtotal").textContent = formatCurrency(subtotal);
+    document.getElementById("summaryDiscount").textContent = `- ${formatCurrency(discount)}`;
+    document.getElementById("summaryTotal").textContent = formatCurrency(total);
+  }
+
+  async function submitCheckout() {
+    if (!cart.length) return;
+    const dtype = document.getElementById("discountTypeSelect").value;
+    const dval = Number(document.getElementById("discountValueInput").value || 0);
+    if (dval < 0) {
+      showToast("Discount cannot be negative.", "danger");
+      return;
+    }
+    const { subtotal, invalidDiscount } = computeSummary();
+    if (invalidDiscount) {
+      showToast(
+        dtype === "percent" ? "Percentage discount cannot exceed 100%." : `Discount cannot exceed subtotal (${formatCurrency(subtotal)}).`,
+        "danger"
+      );
+      return;
+    }
+
+    const btn = document.getElementById("completeCheckoutBtn");
+    const origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Processing...';
+
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken": getCSRFToken(),
+        },
+        body: JSON.stringify({
+          items: cart.map((i) => ({ product_id: i.product_id, quantity: i.qty })),
+          discount: dval,
+          discount_type: dtype,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.error || "Checkout failed.", "danger", 5500);
+        return;
+      }
+
+      const sale = json.sale;
+      sale.items.forEach((line) => {
+        const prod = findProduct(line.product_id);
+        if (prod) {
+          prod.stock_qty = Math.max(0, prod.stock_qty - line.quantity);
+          if (prod.stock_qty === 0) prod.stock_status = "Out of Stock";
+          else if (prod.stock_qty <= prod.reorder_level) prod.stock_status = "Low Stock";
+        }
+      });
+
+      cart = [];
+      document.getElementById("discountValueInput").value = "0";
+      renderProducts();
+      renderCart();
+
+      document.getElementById("successInvoiceMeta").innerHTML = `
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Invoice #</span><strong class="font-monospace">${escapeHtml(sale.invoice_number)}</strong></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Items Sold</span><span>${sale.item_count}</span></div>
+        <div class="d-flex justify-content-between mb-1"><span class="text-muted">Subtotal</span><span class="tabular-nums">${formatCurrency(sale.subtotal)}</span></div>
+        <div class="d-flex justify-content-between mb-2"><span class="text-muted">Discount</span><span class="text-danger tabular-nums">- ${formatCurrency(sale.discount)}</span></div>
+        <div class="d-flex justify-content-between pt-2 border-top fw-bold fs-6"><span>Grand Total</span><span class="text-success tabular-nums">${formatCurrency(sale.total_amount)}</span></div>
+      `;
+      document.getElementById("modalViewInvoiceBtn").href = json.invoice_url;
+      document.getElementById("modalDownloadPdfBtn").href = json.pdf_url;
+      new bootstrap.Modal(document.getElementById("invoiceSuccessModal")).show();
+      showToast(`Invoice ${sale.invoice_number} saved successfully!`, "success");
+    } catch (_err) {
+      showToast("Network error during checkout. No changes were saved.", "danger");
+    } finally {
+      btn.innerHTML = origHtml;
+      btn.disabled = cart.length === 0;
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    renderProducts();
+    renderCart();
+
+    document.getElementById("posSearchInput").addEventListener("input", renderProducts);
+    document.getElementById("discountTypeSelect").addEventListener("change", renderCart);
+    document.getElementById("discountValueInput").addEventListener("input", renderCart);
+    document.getElementById("clearCartBtn").addEventListener("click", () => {
+      cart = [];
+      renderCart();
+    });
+    document.getElementById("completeCheckoutBtn").addEventListener("click", submitCheckout);
+
+    document.querySelectorAll("#posCategoryBar button").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        document.querySelectorAll("#posCategoryBar button").forEach((b) => {
+          b.classList.remove("btn-primary-gl", "active");
+          b.classList.add("btn-outline-gl");
+        });
+        this.classList.remove("btn-outline-gl");
+        this.classList.add("btn-primary-gl", "active");
+        activeCategory = this.dataset.cat;
+        renderProducts();
+      });
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "/" && !["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        document.getElementById("posSearchInput").focus();
+      }
+    });
+  });
+</script>
+{% endblock %}

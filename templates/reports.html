@@ -1,0 +1,415 @@
+{% extends "base.html" %}
+{% block title %}Analytics & Reports{% endblock %}
+{% block page_title %}Analytics &amp; Business Reports{% endblock %}
+
+{% block content %}
+<div class="gl-page-header">
+  <div>
+    <h2 class="gl-page-title">Business Intelligence &amp; Reports</h2>
+    <p class="gl-page-subtitle">Pandas-computed analytics from <strong>{{ data.start_date|fmt_date }}</strong> to <strong>{{ data.end_date|fmt_date }}</strong></p>
+  </div>
+  <div class="dropdown">
+    <button class="btn btn-outline-dark-gl btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+      <i class="bi bi-download me-1"></i> Export Reports CSV
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end shadow border" style="border-radius: 12px; border-color: var(--gl-border) !important;">
+      <li><a class="dropdown-item small py-2" href="{{ url_for('reports.export_daily_report', period=data.period, start_date=data.start_date, end_date=data.end_date) }}">Daily Sales Report CSV</a></li>
+      <li><a class="dropdown-item small py-2" href="{{ url_for('reports.export_monthly_report') }}">Monthly Sales Report CSV</a></li>
+      <li><a class="dropdown-item small py-2" href="{{ url_for('billing.export_sales', start_date=data.start_date, end_date=data.end_date) }}">Raw Sales Transactions CSV</a></li>
+      <li><a class="dropdown-item small py-2" href="{{ url_for('inventory.export_inventory') }}">Inventory Status Report CSV</a></li>
+    </ul>
+  </div>
+</div>
+
+<!-- Filter Toolbar -->
+<div class="gl-card mb-4">
+  <div class="gl-card-body py-3">
+    <form method="GET" action="{{ url_for('reports.reports_view') }}" class="row g-2 align-items-end">
+      <div class="col-lg-2 col-md-4 col-6">
+        <label class="form-label mb-1">Period</label>
+        <select name="period" class="form-select form-select-sm" id="repPeriod">
+          <option value="today" {% if data.period == 'today' %}selected{% endif %}>Today</option>
+          <option value="7d" {% if data.period == '7d' %}selected{% endif %}>Last 7 Days</option>
+          <option value="30d" {% if data.period == '30d' %}selected{% endif %}>Last 30 Days</option>
+          <option value="this_month" {% if data.period == 'this_month' %}selected{% endif %}>This Month</option>
+          <option value="custom" {% if data.period == 'custom' %}selected{% endif %}>Custom Range</option>
+        </select>
+      </div>
+      <div class="col-lg-3 col-md-4 col-6">
+        <label class="form-label mb-1">Start Date</label>
+        <input type="date" name="start_date" value="{{ data.start_date }}" class="form-control form-control-sm" />
+      </div>
+      <div class="col-lg-3 col-md-4 col-6">
+        <label class="form-label mb-1">End Date</label>
+        <input type="date" name="end_date" value="{{ data.end_date }}" class="form-control form-control-sm" />
+      </div>
+      <div class="col-lg-2 col-md-6 col-6">
+        <label class="form-label mb-1">View Metric</label>
+        <select name="view" class="form-select form-select-sm">
+          <option value="revenue" {% if data.view_mode == 'revenue' %}selected{% endif %}>Revenue ({{ currency_symbol }})</option>
+          <option value="quantity" {% if data.view_mode == 'quantity' %}selected{% endif %}>Quantity (Units)</option>
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-6">
+        <button type="submit" class="btn btn-primary-gl btn-sm w-100">
+          <i class="bi bi-funnel me-1"></i> Generate
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Key Analytical KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-green">
+      <div class="gl-kpi-label">Total Revenue</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem;">{{ data.kpis.total_revenue|currency }}</div>
+      <div class="small text-muted mt-1">{{ data.kpis.total_bills }} bills</div>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-slate">
+      <div class="gl-kpi-label">Avg Bill Value</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem;">{{ data.kpis.avg_bill_value|currency }}</div>
+      <div class="small text-muted mt-1">{{ data.kpis.total_units }} units sold</div>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-emerald">
+      <div class="gl-kpi-label">Top Category</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem;">{{ data.kpis.top_category_share }}%</div>
+      <div class="small text-success fw-semibold mt-1">{{ data.kpis.top_category_name }}</div>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-amber">
+      <div class="gl-kpi-label">Low Stock</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem; color: var(--gl-warning);">{{ data.kpis.low_stock_count }}</div>
+      <div class="small text-muted mt-1">At or below reorder</div>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-blue">
+      <div class="gl-kpi-label">Stock Turnover</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem;">{{ data.kpis.stock_turnover }}×</div>
+      <div class="small text-muted mt-1">Ann. {{ data.kpis.annualized_turnover }}×</div>
+    </div>
+  </div>
+  <div class="col-xl-2 col-md-4 col-6">
+    <div class="gl-kpi-card accent-red">
+      <div class="gl-kpi-label">Discounts</div>
+      <div class="gl-kpi-value" style="font-size: 1.28rem; color: var(--gl-danger);">{{ data.kpis.total_discount|currency }}</div>
+      <div class="small text-muted mt-1">{{ data.period_days }}-day window</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts Grid -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-6">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Daily Trend ({{ 'Revenue' if data.view_mode == 'revenue' else 'Bills' }})</h3>
+      </div>
+      <div class="gl-card-body pt-2"><div id="repDailyChart" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Monthly Trend ({{ 'Revenue' if data.view_mode == 'revenue' else 'Units Sold' }})</h3>
+      </div>
+      <div class="gl-card-body pt-2"><div id="repMonthlyChart" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Category-wise Share ({{ data.view_mode|capitalize }})</h3>
+      </div>
+      <div class="gl-card-body pt-2"><div id="repCategoryChart" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+  <div class="col-xl-7">
+    <div class="gl-card gl-card-hover h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Top 10 Selling Products ({{ data.view_mode|capitalize }})</h3>
+      </div>
+      <div class="gl-card-body pt-2"><div id="repTopChart" class="gl-chart-box"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Turnover Methodology Callout -->
+<div class="gl-callout mb-4">
+  <div class="fw-bold text-dark mb-1"><i class="bi bi-calculator text-success me-1"></i> Stock Turnover Analysis Methodology</div>
+  Because supplier purchase cost (COGS) and historical daily stock snapshots are not stored in the schema, turnover uses a transparent retail proxy:
+  <strong>Value Turnover = Period Sales Revenue ÷ Current Inventory Retail Value ({{ data.kpis.current_inventory_value|currency }})</strong>, and
+  <strong>Annualized Turnover = Value Turnover × (365 ÷ {{ data.period_days }} days)</strong>.
+</div>
+
+<!-- Stock Turnover Table -->
+<div class="gl-card mb-4">
+  <div class="gl-card-header">
+    <h3 class="gl-card-title"><i class="bi bi-arrow-repeat text-success"></i> Category Stock Turnover Report</h3>
+  </div>
+  <div class="gl-table-wrap">
+    <table class="gl-table">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th class="text-center">Units Sold</th>
+          <th class="text-end">Sales Revenue</th>
+          <th class="text-center">Current Stock</th>
+          <th class="text-end">Stock Value</th>
+          <th class="text-center">Turnover Ratio</th>
+          <th class="text-center">Unit Ratio</th>
+          <th class="text-end">Est. Days Supply</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in data.turnover_by_category %}
+          <tr>
+            <td class="fw-semibold">{{ row.category }}</td>
+            <td class="text-center">{{ row.sold_units }}</td>
+            <td class="text-end">{{ row.sales_revenue|currency }}</td>
+            <td class="text-center">{{ row.current_units }}</td>
+            <td class="text-end">{{ row.stock_value|currency }}</td>
+            <td class="text-center"><span class="gl-badge gl-badge-success">{{ row.turnover_ratio }}×</span></td>
+            <td class="text-center">{{ row.unit_turnover }}×</td>
+            <td class="text-end text-muted">{{ (row.days_of_supply|string + ' days') if row.days_of_supply is not none else '—' }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No turnover data available.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Daily & Monthly Sales Tables -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-7">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Daily Sales Report</h3>
+        <a href="{{ url_for('reports.export_daily_report', period=data.period, start_date=data.start_date, end_date=data.end_date) }}" class="btn btn-outline-gl btn-sm py-1 px-2">CSV</a>
+      </div>
+      <div class="gl-table-wrap" style="max-height: 360px; overflow-y: auto;">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="text-center">Bills</th>
+              <th class="text-center">Units</th>
+              <th class="text-end">Discount</th>
+              <th class="text-end">Net Revenue</th>
+              <th class="text-end">Avg Bill</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in data.daily_report %}
+              <tr>
+                <td>{{ r.date|fmt_date }}</td>
+                <td class="text-center">{{ r.bills }}</td>
+                <td class="text-center">{{ r.units }}</td>
+                <td class="text-end text-danger">{{ r.discount|currency }}</td>
+                <td class="text-end fw-bold">{{ r.revenue|currency }}</td>
+                <td class="text-end text-muted">{{ r.avg_bill|currency }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="6" class="text-center text-muted py-4">No sales recorded in selected range.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="gl-card h-100">
+      <div class="gl-card-header">
+        <h3 class="gl-card-title">Monthly Sales Report</h3>
+        <a href="{{ url_for('reports.export_monthly_report') }}" class="btn btn-outline-gl btn-sm py-1 px-2">CSV</a>
+      </div>
+      <div class="gl-table-wrap" style="max-height: 360px; overflow-y: auto;">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="text-center">Bills</th>
+              <th class="text-center">Units</th>
+              <th class="text-end">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in data.monthly_report %}
+              <tr>
+                <td class="fw-medium">{{ r.month }}</td>
+                <td class="text-center">{{ r.bills }}</td>
+                <td class="text-center">{{ r.units }}</td>
+                <td class="text-end fw-bold">{{ r.revenue|currency }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No monthly records yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Category Share & Top 10 -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-5">
+    <div class="gl-card h-100">
+      <div class="gl-card-header"><h3 class="gl-card-title">Category-wise Sales Share</h3></div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="text-center">Units</th>
+              <th class="text-end">Revenue</th>
+              <th class="text-end">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in data.category_report %}
+              <tr>
+                <td class="fw-semibold">{{ c.category }}</td>
+                <td class="text-center">{{ c.units }}</td>
+                <td class="text-end">{{ c.revenue|currency }}</td>
+                <td class="text-end"><span class="gl-badge gl-badge-success">{{ c.revenue_share if data.view_mode == 'revenue' else c.quantity_share }}%</span></td>
+              </tr>
+            {% else %}
+              <tr><td colspan="4" class="text-center text-muted py-4">No category data.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="gl-card h-100">
+      <div class="gl-card-header"><h3 class="gl-card-title">Top 10 Selling Products</h3></div>
+      <div class="gl-table-wrap">
+        <table class="gl-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Product</th>
+              <th>Category</th>
+              <th class="text-center">Units</th>
+              <th class="text-end">Revenue</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in data.top_products %}
+              <tr>
+                <td class="text-muted fw-semibold">{{ loop.index }}</td>
+                <td class="fw-semibold">{{ p.name }}</td>
+                <td><span class="gl-badge gl-badge-neutral">{{ p.category }}</span></td>
+                <td class="text-center">{{ p.units }}</td>
+                <td class="text-end fw-bold">{{ p.revenue|currency }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="5" class="text-center text-muted py-4">No product sales in selected range.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slow Moving, Low Stock & Expiry Summary Reports -->
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="gl-card h-100">
+      <div class="gl-card-header"><h3 class="gl-card-title">Slow-Moving (30d)</h3></div>
+      <div class="gl-table-wrap" style="max-height: 290px; overflow-y: auto;">
+        <table class="gl-table">
+          <thead><tr><th>Product</th><th class="text-center">Stock</th><th class="text-end">Sold</th></tr></thead>
+          <tbody>
+            {% for item in data.slow_moving[:10] %}
+              <tr>
+                <td class="small fw-medium">{{ item.name }}</td>
+                <td class="text-center">{{ item.stock_qty }}</td>
+                <td class="text-end text-muted">{{ item.units_sold_30d }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4 small">None flagged.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="gl-card h-100">
+      <div class="gl-card-header"><h3 class="gl-card-title">Low-Stock Report</h3></div>
+      <div class="gl-table-wrap" style="max-height: 290px; overflow-y: auto;">
+        <table class="gl-table">
+          <thead><tr><th>Product</th><th class="text-center">Stock</th><th class="text-end">Reorder</th></tr></thead>
+          <tbody>
+            {% for item in data.low_stock[:10] %}
+              <tr>
+                <td class="small fw-medium">{{ item.name }}</td>
+                <td class="text-center fw-bold" style="color: var(--gl-warning);">{{ item.stock_qty }}</td>
+                <td class="text-end text-muted">{{ item.reorder_level }}</td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4 small">All items well stocked.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="gl-card h-100">
+      <div class="gl-card-header"><h3 class="gl-card-title">Expiry Report</h3></div>
+      <div class="gl-table-wrap" style="max-height: 290px; overflow-y: auto;">
+        <table class="gl-table">
+          <thead><tr><th>Product</th><th>Expiry</th><th class="text-end">Flag</th></tr></thead>
+          <tbody>
+            {% for item in data.expiry_report[:10] %}
+              <tr>
+                <td class="small fw-medium">{{ item.name }}</td>
+                <td class="small text-muted">{{ item.expiry_date|fmt_date }}</td>
+                <td class="text-end">
+                  {% if item.is_expired %}
+                    <span class="gl-badge gl-badge-danger">Expired</span>
+                  {% else %}
+                    <span class="gl-badge gl-badge-warning">{{ item.days_to_expiry }}d</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-4 small">No expiring products.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  const REPORT_CHARTS = {{ data.charts|tojson }};
+  document.addEventListener("DOMContentLoaded", function () {
+    renderPlotlyChart("repDailyChart", REPORT_CHARTS.daily_sales);
+    renderPlotlyChart("repMonthlyChart", REPORT_CHARTS.monthly_sales);
+    renderPlotlyChart("repCategoryChart", REPORT_CHARTS.category_share);
+    renderPlotlyChart("repTopChart", REPORT_CHARTS.top_products);
+  });
+</script>
+{% endblock %}
