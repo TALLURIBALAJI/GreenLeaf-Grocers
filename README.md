@@ -6,6 +6,9 @@ A complete, modern full-stack web application for grocery retail inventory contr
 ![Flask](https://img.shields.io/badge/Flask-2.3%2B-16A34A?logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/Database-SQLite-0F766E)
 ![Tests](https://img.shields.io/badge/Tests-Pytest-2563EB)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Render-46E3B7?logo=render&logoColor=white)](https://greenleaf-grocers-ri5w.onrender.com)
+
+**Live Demo:** https://greenleaf-grocers-ri5w.onrender.com *(free-tier cold start may take ~30–50s after inactivity)*
 
 ---
 

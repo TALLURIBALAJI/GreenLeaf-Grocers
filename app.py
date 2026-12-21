@@ -33,11 +33,18 @@ def _configure_logging(app: Flask) -> None:
 
 
 def create_app(config_name: str | None = None) -> Flask:
-    env_name = config_name or os.environ.get("FLASK_ENV", "default")
+    default_env = "production" if os.environ.get("RENDER") == "true" else "default"
+    env_name = config_name or os.environ.get("FLASK_ENV", default_env)
     cfg = config_by_name.get(env_name, config_by_name["default"])
 
     app = Flask(__name__)
     app.config.from_object(cfg)
+
+    if env_name == "production" and not os.environ.get("SECRET_KEY"):
+        app.logger.warning(
+            "SECURITY WARNING: SECRET_KEY environment variable is not set in production. "
+            "Configure a strong random SECRET_KEY in your host environment."
+        )
 
     # Ensure database directory exists for SQLite file URIs
     db_dir = Path(app.root_path) / "database"

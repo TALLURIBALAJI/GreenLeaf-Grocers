@@ -32,7 +32,7 @@ def build_csv_response(headers: list[str], rows: list[list], filename: str) -> R
     output.close()
     return Response(
         data,
-        mimetype="text/csv; charset=utf-8",
+        mimetype="text/csv",
         headers={
             "Content-Disposition": f'attachment; filename="{filename}"',
             "X-Content-Type-Options": "nosniff",
