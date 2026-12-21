@@ -280,10 +280,32 @@ def seed_sales(users: dict[str, User], weighted_products: list[tuple[Product, in
     return created
 
 
-def run_seed() -> None:
+def run_seed(force: bool = False) -> None:
     app = create_app()
     with app.app_context():
         db.create_all()
+
+        # Protect already-populated databases (especially persistent PostgreSQL on Render)
+        # from having deleted demo records re-inserted or overwritten on restart.
+        existing_users = User.query.count()
+        existing_suppliers = Supplier.query.count()
+        existing_products = Product.query.count()
+        existing_sales = Sale.query.count()
+        is_populated = any([existing_users, existing_suppliers, existing_products, existing_sales])
+
+        if is_populated and not force:
+            print("=" * 56)
+            print("  GreenLeaf Grocers — Seed Skipped (DB Already Populated)")
+            print("=" * 56)
+            print(f"  Users     : {existing_users}")
+            print(f"  Suppliers : {existing_suppliers}")
+            print(f"  Products  : {existing_products}")
+            print(f"  Sales     : {existing_sales}")
+            print("  SaleItems : " + str(SaleItem.query.count()))
+            print("  Tip: Pass --force to explicitly run idempotent demo top-up.")
+            print("=" * 56)
+            return
+
         users = seed_users()
         suppliers = seed_suppliers()
         weighted_products = seed_products(suppliers)
@@ -306,4 +328,6 @@ def run_seed() -> None:
 
 
 if __name__ == "__main__":
-    run_seed()
+    import sys
+
+    run_seed(force="--force" in sys.argv)
