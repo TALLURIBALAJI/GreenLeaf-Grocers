@@ -14,14 +14,16 @@ class Config:
     """Base configuration shared across environments."""
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or "greenleaf-dev-only-change-in-production-key"
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{(BASE_DIR / 'database' / 'greenleaf.db').as_posix()}",
-    )
+    _raw_db_url = os.environ.get("DATABASE_URL", "")
+    if _raw_db_url.startswith("postgres://"):
+        _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    SQLALCHEMY_DATABASE_URI = _raw_db_url or f"sqlite:///{(BASE_DIR / 'database' / 'greenleaf.db').as_posix()}"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {
-        "connect_args": {"check_same_thread": False},
-    }
+    SQLALCHEMY_ENGINE_OPTIONS = (
+        {"connect_args": {"check_same_thread": False}}
+        if SQLALCHEMY_DATABASE_URI.startswith("sqlite")
+        else {"pool_pre_ping": True}
+    )
 
     # Session & Cookie Security
     SESSION_COOKIE_HTTPONLY = True
