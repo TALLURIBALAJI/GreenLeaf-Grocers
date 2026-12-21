@@ -13,7 +13,7 @@
 </head>
 <body>
   <div class="login-shell">
-    <!-- Left Organic Grocery Hero (Matches Uploaded Template) -->
+    <!-- Left Organic Grocery Hero -->
     <section class="login-hero">
       <div class="d-flex align-items-center justify-content-between">
         <div class="d-flex align-items-center gap-3">
@@ -90,7 +90,7 @@
 
         <div class="gl-badge gl-badge-success mb-2"><span class="gl-badge-dot"></span>Staff Portal</div>
         <h1 class="h4 fw-bold mb-1" style="letter-spacing: -0.025em;">Welcome back</h1>
-        <p class="text-muted small mb-4">Sign in with your account to open GreenLeaf Grocers.</p>
+        <p class="text-muted small mb-3">Sign in with your account to open GreenLeaf Grocers.</p>
 
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
@@ -102,6 +102,53 @@
             {% endfor %}
           {% endif %}
         {% endwith %}
+
+        <!-- Public Admin Demo Credentials Box -->
+        <div class="p-3 mb-3 rounded-3" style="background: #f4fbf1; border: 1px solid #bef264;">
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+            <span class="fw-bold small" style="color: #1a2e05;">
+              <i class="bi bi-shield-check text-success me-1"></i>Admin Demo Credentials
+            </span>
+            <span class="badge rounded-pill" style="background: #ecfccb; color: #365314; border: 1px solid #bef264; font-size: 0.62rem;">
+              Public Demo
+            </span>
+          </div>
+          <p class="text-muted mb-2" style="font-size: 0.74rem;">
+            Use these demo credentials to explore the application.
+          </p>
+
+          <div class="d-flex justify-content-between align-items-center bg-white rounded-2 px-2 py-1 mb-2 border" style="border-color: #d9e8d8 !important;">
+            <div class="small text-truncate">
+              <span class="text-muted">Username:</span>
+              <code class="fw-bold text-dark ms-1" id="demoAdminUser">admin</code>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-soft-gl py-0 px-2 copy-cred-btn"
+              data-copy="admin"
+              aria-label="Copy demo admin username"
+              title="Copy username"
+            >
+              <i class="bi bi-clipboard"></i> <span class="d-none d-sm-inline" style="font-size: 0.7rem;">Copy</span>
+            </button>
+          </div>
+
+          <div class="d-flex justify-content-between align-items-center bg-white rounded-2 px-2 py-1 border" style="border-color: #d9e8d8 !important;">
+            <div class="small text-truncate">
+              <span class="text-muted">Password:</span>
+              <code class="fw-bold text-dark ms-1" id="demoAdminPass">Admin@123</code>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-soft-gl py-0 px-2 copy-cred-btn"
+              data-copy="Admin@123"
+              aria-label="Copy demo admin password"
+              title="Copy password"
+            >
+              <i class="bi bi-clipboard"></i> <span class="d-none d-sm-inline" style="font-size: 0.7rem;">Copy</span>
+            </button>
+          </div>
+        </div>
 
         <form method="POST" action="{{ url_for('auth.login') }}" class="needs-validation" novalidate>
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
@@ -139,13 +186,20 @@
                 placeholder="Enter password"
                 required
               />
-              <button class="btn bg-white border border-start-0 text-muted" type="button" id="togglePwdBtn" style="border-color: var(--gl-card-border) !important; border-radius: 0 9px 9px 0;" aria-label="Show password">
+              <button
+                class="btn bg-white border border-start-0 text-muted"
+                type="button"
+                id="togglePwdBtn"
+                style="border-color: var(--gl-card-border) !important; border-radius: 0 9px 9px 0;"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
                 <i class="bi bi-eye"></i>
               </button>
             </div>
           </div>
 
-          <div class="d-flex justify-content-between align-items-center mb-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
             <div class="form-check">
               <input class="form-check-input" type="checkbox" id="remember" name="remember" />
               <label class="form-check-label small text-muted" for="remember">Keep me signed in</label>
@@ -158,9 +212,14 @@
           </button>
         </form>
 
-        <div class="mt-4 pt-3 border-top text-center text-muted" style="font-size: 0.74rem;">
-          <i class="bi bi-shield-check text-success me-1"></i>
-          Authorized staff access only. Contact your administrator for credentials.
+        <div class="mt-3 pt-3 border-top text-center small">
+          <span class="text-muted">Need a staff account?</span>
+          <a href="{{ url_for('auth.register') }}" class="fw-semibold ms-1" style="color: var(--gl-forest);">
+            Sign Up <i class="bi bi-arrow-right-short"></i>
+          </a>
+          <div class="text-muted mt-1" style="font-size: 0.71rem;">
+            New registrations require administrator approval.
+          </div>
         </div>
       </div>
     </section>
@@ -174,6 +233,35 @@
       this.setAttribute("aria-label", isPwd ? "Hide password" : "Show password");
       this.setAttribute("aria-pressed", String(isPwd));
       this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+    });
+
+    async function copyText(value) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+      const ta = document.createElement("textarea");
+      ta.value = value;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      ta.remove();
+    }
+
+    document.querySelectorAll(".copy-cred-btn").forEach((btn) => {
+      btn.addEventListener("click", async function () {
+        const origHtml = this.innerHTML;
+        try {
+          await copyText(this.dataset.copy);
+          this.innerHTML = '<i class="bi bi-check2 text-success"></i> <span class="d-none d-sm-inline" style="font-size:0.7rem;">Copied</span>';
+          setTimeout(() => { this.innerHTML = origHtml; }, 1600);
+        } catch (_err) {
+          this.innerHTML = '<i class="bi bi-exclamation-circle text-danger"></i>';
+          setTimeout(() => { this.innerHTML = origHtml; }, 1600);
+        }
+      });
     });
   </script>
 </body>

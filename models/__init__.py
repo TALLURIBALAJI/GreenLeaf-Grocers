@@ -18,6 +18,7 @@ def _set_sqlite_pragma(dbapi_connection, _connection_record):
 
 
 from models.user import User  # noqa: E402
+from models.registration_request import RegistrationRequest  # noqa: E402
 from models.supplier import Supplier  # noqa: E402
 from models.product import Product, PRODUCT_CATEGORIES  # noqa: E402
 from models.sale import Sale, SaleItem  # noqa: E402
@@ -25,6 +26,7 @@ from models.sale import Sale, SaleItem  # noqa: E402
 __all__ = [
     "db",
     "User",
+    "RegistrationRequest",
     "Supplier",
     "Product",
     "PRODUCT_CATEGORIES",

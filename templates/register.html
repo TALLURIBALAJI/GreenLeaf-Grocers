@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up · GreenLeaf Grocers</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet" />
+</head>
+<body>
+  <div class="login-shell">
+    <!-- Left Organic Grocery Hero -->
+    <section class="login-hero">
+      <div class="d-flex align-items-center justify-content-between">
+        <div class="d-flex align-items-center gap-3">
+          <span class="gl-logo-mark" style="width: 44px; height: 44px;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8 5 15.5C4.5 18 5 19.5 5 19.5C5 19.5 6.5 20 9 19.5C16.5 18 19.5 11.5 19.5 4.5Z" fill="#ECFCCB" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M5 19.5C8 15 11.5 11.5 15.5 8.5" stroke="#166534" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div>
+            <div class="fw-bold fs-5" style="font-family: var(--gl-font-display); letter-spacing: -0.02em;">GreenLeaf Grocers</div>
+            <div style="font-size: 0.69rem; color: #a3e635; letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700;">Fresh Food · Smart Retail</div>
+          </div>
+        </div>
+        <span class="badge rounded-pill px-3 py-2" style="background: rgba(132,204,22,0.12); border: 1px solid rgba(163,230,53,0.3); color: #d9f99d; font-size: 0.72rem; font-weight: 600;">
+          <i class="bi bi-shield-check me-1"></i> Admin Approved
+        </span>
+      </div>
+
+      <div class="row align-items-center g-4 my-3">
+        <div class="col-xl-7">
+          <h2 class="gl-hero-title">
+            Join Our<br />
+            Fresh Retail<br />
+            <span class="accent">Team.</span>
+          </h2>
+          <p class="gl-hero-copy mb-3">
+            Submit a cashier account request for <strong>GreenLeaf Grocers</strong>. For store security, every new registration stays pending until reviewed and approved by an administrator.
+          </p>
+          <div class="login-feature-tile" style="max-width: 390px;">
+            <div class="d-flex align-items-center gap-2 mb-1">
+              <i class="bi bi-lock-fill" style="color: #a3e635;"></i>
+              <span class="fw-bold small text-white">Secure Approval Workflow</span>
+            </div>
+            <div style="font-size: 0.74rem; color: rgba(220,252,231,0.72);">
+              Public sign-ups always request the Cashier role only. Passwords are stored exclusively as salted hashes.
+            </div>
+          </div>
+        </div>
+        <div class="col-xl-5 text-center d-none d-xl-block">
+          <img
+            src="{{ url_for('static', filename='images/hero_basket.jpg') }}"
+            alt="Fresh organic vegetables in a heart-shaped woven basket"
+            class="login-hero-basket"
+          />
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-between align-items-center small pt-3" style="border-top: 1px solid rgba(255,255,255,0.08); color: rgba(220,252,231,0.58);">
+        <span>© {{ current_year }} GreenLeaf Grocers</span>
+        <span>Eat Fresh · Manage Smarter</span>
+      </div>
+    </section>
+
+    <!-- Right White Sign-Up Card -->
+    <section class="login-form-panel">
+      <div class="login-card" style="max-width: 450px;">
+        <div class="d-flex d-lg-none align-items-center gap-2 mb-3">
+          <span class="gl-logo-mark">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M19.5 4.5C12.5 4.5 6.5 8 5 15.5C4.5 18 5 19.5 5 19.5C5 19.5 6.5 20 9 19.5C16.5 18 19.5 11.5 19.5 4.5Z" fill="#ECFCCB" stroke="#FFFFFF" stroke-width="1.6"/>
+              <path d="M5 19.5C8 15 11.5 11.5 15.5 8.5" stroke="#166534" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span class="fw-bold fs-5" style="color: var(--gl-forest); font-family: var(--gl-font-display);">GreenLeaf Grocers</span>
+        </div>
+
+        <div class="gl-badge gl-badge-warning mb-2"><span class="gl-badge-dot"></span>Approval Required</div>
+        <h1 class="h4 fw-bold mb-1" style="letter-spacing: -0.025em;">Request an account</h1>
+        <p class="text-muted small mb-3">New accounts start as pending Cashier requests until approved by an admin.</p>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ 'danger' if category == 'error' else category }} py-2 px-3 small d-flex align-items-center gap-2" style="border-radius: 10px;" role="alert">
+                <i class="bi bi-info-circle-fill"></i>
+                <span>{{ message }}</span>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="needs-validation" novalidate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+          <div class="mb-3">
+            <label for="full_name" class="form-label">Full Name *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;"><i class="bi bi-person-vcard"></i></span>
+              <input type="text" class="form-control border-start-0" id="full_name" name="full_name" value="{{ form_values.full_name }}" placeholder="Enter full name" required minlength="2" maxlength="120" style="border-radius: 0 9px 9px 0;" />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="username" class="form-label">Username *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;"><i class="bi bi-at"></i></span>
+              <input type="text" class="form-control border-start-0" id="username" name="username" value="{{ form_values.username }}" placeholder="Choose username" required minlength="3" maxlength="40" style="border-radius: 0 9px 9px 0;" />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="email" class="form-label">Email *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;"><i class="bi bi-envelope"></i></span>
+              <input type="email" class="form-control border-start-0" id="email" name="email" value="{{ form_values.email }}" placeholder="name@example.com" required maxlength="120" style="border-radius: 0 9px 9px 0;" />
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="password" class="form-label">Password *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;"><i class="bi bi-lock"></i></span>
+              <input type="password" class="form-control border-start-0 border-end-0" id="password" name="password" placeholder="Minimum 6 characters" required minlength="6" />
+              <button class="btn bg-white border border-start-0 text-muted toggle-pw-btn" type="button" data-target="password" aria-label="Show password" aria-pressed="false" style="border-color: var(--gl-card-border) !important; border-radius: 0 9px 9px 0;">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label for="confirm_password" class="form-label">Confirm Password *</label>
+            <div class="input-group">
+              <span class="input-group-text bg-white border-end-0 text-muted" style="border-radius: 9px 0 0 9px;"><i class="bi bi-lock-fill"></i></span>
+              <input type="password" class="form-control border-start-0 border-end-0" id="confirm_password" name="confirm_password" placeholder="Re-enter password" required minlength="6" />
+              <button class="btn bg-white border border-start-0 text-muted toggle-pw-btn" type="button" data-target="confirm_password" aria-label="Show confirm password" aria-pressed="false" style="border-color: var(--gl-card-border) !important; border-radius: 0 9px 9px 0;">
+                <i class="bi bi-eye"></i>
+              </button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-lime w-100 py-2 fw-bold">
+            Submit Registration Request <i class="bi bi-send ms-1"></i>
+          </button>
+        </form>
+
+        <div class="mt-3 pt-3 border-top text-center small">
+          <span class="text-muted">Already have an account?</span>
+          <a href="{{ url_for('auth.login') }}" class="fw-semibold ms-1" style="color: var(--gl-forest);">
+            Sign In <i class="bi bi-arrow-right-short"></i>
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    document.querySelectorAll(".toggle-pw-btn").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        const input = document.getElementById(this.dataset.target);
+        const isPwd = input.type === "password";
+        input.type = isPwd ? "text" : "password";
+        this.setAttribute("aria-label", isPwd ? "Hide password" : "Show password");
+        this.setAttribute("aria-pressed", String(isPwd));
+        this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+      });
+    });
+  </script>
+</body>
+</html>

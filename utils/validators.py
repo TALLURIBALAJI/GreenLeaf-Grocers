@@ -166,5 +166,36 @@ def validate_user_data(data: dict, require_password: bool = True) -> tuple[dict,
     return cleaned, errors
 
 
+def validate_registration_data(data: dict) -> tuple[dict, list[str]]:
+    """Validate public staff registration payload (role is always forced to cashier)."""
+    errors = []
+    cleaned = {}
+
+    full_name = str(data.get("full_name", "")).strip()
+    if not full_name or len(full_name) < 2 or len(full_name) > 120:
+        errors.append("Full name must be between 2 and 120 characters.")
+    cleaned["full_name"] = full_name
+
+    username = str(data.get("username", "")).strip().lower()
+    if not USERNAME_RE.match(username):
+        errors.append("Username must be 3–40 characters (letters, numbers, _, ., -).")
+    cleaned["username"] = username
+
+    email = str(data.get("email", "")).strip().lower()
+    if not email or not EMAIL_RE.match(email):
+        errors.append("Enter a valid email address.")
+    cleaned["email"] = email
+
+    password = str(data.get("password", ""))
+    confirm_password = str(data.get("confirm_password", ""))
+    if len(password) < 6:
+        errors.append("Password must be at least 6 characters long.")
+    if password != confirm_password:
+        errors.append("Password and confirm password do not match.")
+    cleaned["password"] = password
+
+    return cleaned, errors
+
+
 def allowed_csv_file(filename: str) -> bool:
     return bool(filename and "." in filename and filename.rsplit(".", 1)[1].lower() == "csv")

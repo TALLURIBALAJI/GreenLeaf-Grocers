@@ -13,6 +13,60 @@
   </button>
 </div>
 
+<!-- Pending Registration Requests (Admin Approval Queue) -->
+{% if pending_requests %}
+<div class="gl-card mb-4">
+  <div class="gl-card-header">
+    <h3 class="gl-card-title">
+      <i class="bi bi-person-check text-warning"></i> Pending Registration Requests
+      <span class="gl-badge gl-badge-warning ms-1">{{ pending_requests|length }}</span>
+    </h3>
+    <span class="text-muted small">Public sign-ups can only be approved as Cashier accounts.</span>
+  </div>
+  <div class="gl-table-wrap">
+    <table class="gl-table">
+      <thead>
+        <tr>
+          <th>Applicant</th>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Submitted</th>
+          <th class="text-end">Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in pending_requests %}
+          <tr>
+            <td class="fw-semibold text-dark">{{ req.full_name }}</td>
+            <td><span class="gl-id-chip">@{{ req.username }}</span></td>
+            <td class="text-muted">{{ req.email }}</td>
+            <td><span class="gl-badge gl-badge-info">Cashier</span></td>
+            <td class="text-muted text-nowrap">{{ req.created_at.strftime('%d %b %Y') if req.created_at else '—' }}</td>
+            <td class="text-end">
+              <div class="d-inline-flex gap-1">
+                <form method="POST" action="{{ url_for('users.approve_registration', request_id=req.request_id) }}" class="m-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-lime py-1 px-3">
+                    <i class="bi bi-check2 me-1"></i>Approve
+                  </button>
+                </form>
+                <form method="POST" action="{{ url_for('users.reject_registration', request_id=req.request_id) }}" class="m-0">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                  <button type="submit" class="btn btn-sm btn-outline-gl py-1 px-3 text-danger">
+                    <i class="bi bi-x-lg me-1"></i>Reject
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
 <div class="gl-card">
   <div class="gl-table-wrap">
     <table class="gl-table">

@@ -1,9 +1,11 @@
 """Admin user & cashier account management routes."""
 
+from datetime import datetime, timezone
+
 from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
-from models import User, db
+from models import RegistrationRequest, User, db
 from utils.decorators import admin_required
 from utils.validators import validate_user_data
 
@@ -15,7 +17,79 @@ users_bp = Blueprint("users", __name__)
 def list_users():
     users = User.query.order_by(User.role.asc(), User.created_at.desc()).all()
     user_sales_counts = {u.user_id: u.sales.count() for u in users}
-    return render_template("users.html", users=users, user_sales_counts=user_sales_counts)
+    pending_requests = (
+        RegistrationRequest.query.filter_by(status="pending")
+        .order_by(RegistrationRequest.created_at.asc())
+        .all()
+    )
+    return render_template(
+        "users.html",
+        users=users,
+        user_sales_counts=user_sales_counts,
+        pending_requests=pending_requests,
+    )
+
+
+@users_bp.route("/users/requests/<int:request_id>/approve", methods=["POST"])
+@admin_required
+def approve_registration(request_id: int):
+    reg_req = db.session.get(RegistrationRequest, request_id)
+    if not reg_req or reg_req.status != "pending":
+        flash("Pending registration request not found.", "danger")
+        return redirect(url_for("users.list_users"))
+
+    if User.query.filter_by(username=reg_req.username).first():
+        reg_req.status = "rejected"
+        reg_req.reviewed_by = current_user.user_id
+        reg_req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        db.session.commit()
+        flash(f"Username '{reg_req.username}' already exists; request marked rejected.", "warning")
+        return redirect(url_for("users.list_users"))
+
+    new_user = User(
+        username=reg_req.username,
+        full_name=reg_req.full_name,
+        password_hash=reg_req.password_hash,
+        role="cashier",
+        is_active_account=True,
+    )
+    reg_req.status = "approved"
+    reg_req.reviewed_by = current_user.user_id
+    reg_req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    try:
+        db.session.add(new_user)
+        db.session.commit()
+        flash(f"Approved '{new_user.username}' as an active Cashier account.", "success")
+    except Exception as exc:
+        db.session.rollback()
+        current_app.logger.exception("Error approving registration %s: %s", request_id, exc)
+        flash("Could not approve registration request.", "danger")
+
+    return redirect(url_for("users.list_users"))
+
+
+@users_bp.route("/users/requests/<int:request_id>/reject", methods=["POST"])
+@admin_required
+def reject_registration(request_id: int):
+    reg_req = db.session.get(RegistrationRequest, request_id)
+    if not reg_req or reg_req.status != "pending":
+        flash("Pending registration request not found.", "danger")
+        return redirect(url_for("users.list_users"))
+
+    reg_req.status = "rejected"
+    reg_req.reviewed_by = current_user.user_id
+    reg_req.reviewed_at = datetime.now(timezone.utc).replace(tzinfo=None)
+
+    try:
+        db.session.commit()
+        flash(f"Rejected registration request for '{reg_req.username}'.", "info")
+    except Exception as exc:
+        db.session.rollback()
+        current_app.logger.exception("Error rejecting registration %s: %s", request_id, exc)
+        flash("Could not reject registration request.", "danger")
+
+    return redirect(url_for("users.list_users"))
 
 
 @users_bp.route("/users/add", methods=["POST"])
